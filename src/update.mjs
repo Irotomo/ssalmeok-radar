@@ -1,0 +1,261 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { classifyItem } from './classifier.mjs';
+import { enrichEntryLinks } from './enricher.mjs';
+import { sendNotifications } from './notify.mjs';
+import { fetchSourceItems } from './parsers.mjs';
+import { renderHtml } from './renderer.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.resolve(__dirname, '..');
+const CONFIG_PATH = path.join(ROOT_DIR, 'config', 'sources.json');
+const DOCS_DIR = path.join(ROOT_DIR, 'docs');
+const DATA_PATH = path.join(DOCS_DIR, 'data.json');
+const HTML_PATH = path.join(DOCS_DIR, 'index.html');
+const MANIFEST_PATH = path.join(DOCS_DIR, 'manifest.json');
+
+const PWA_MANIFEST = {
+  name: '쌀먹 레이더 — IT 초특가·기프티콘 대시보드',
+  short_name: '쌀먹레이더',
+  start_url: './index.html',
+  display: 'standalone',
+  background_color: '#0b1120',
+  theme_color: '#0f172a',
+  description: 'IT·전자기기 초특가와 기프티콘·무료 이벤트를 자동 감지하는 실시간 대시보드',
+};
+
+async function readExistingData() {
+  try {
+    const raw = await fs.readFile(DATA_PATH, 'utf-8');
+    return JSON.parse(raw);
+  } catch {
+    return { items: [] };
+  }
+}
+
+// 제목 정규화 토큰 (다중 커뮤니티 중복 딜 포착용)
+function titleTokens(title = '') {
+  const cleaned = title
+    .toLowerCase()
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const stop = new Set(['무료', '무배', '할인', '특가', '다시', '풀림', '판매', '시작', '이벤트', '정답', '퀴즈', '쿠폰', '포함']);
+  return new Set(cleaned.split(' ').filter((w) => w.length >= 2 && !stop.has(w)));
+}
+
+function jaccard(setA, setB) {
+  if (setA.size < 2 || setB.size < 2) return 0;
+  let inter = 0;
+  for (const w of setA) if (setB.has(w)) inter++;
+  const union = setA.size + setB.size - inter;
+  return union ? inter / union : 0;
+}
+
+// 여러 커뮤니티에 동시에 뜬 동일 딜을 하나로 묶고 '🔥 N곳 동시 포착' 보너스 부여
+function deduplicateAndBoost(items) {
+  const kept = [];
+  const tokenCache = [];
+
+  for (const item of items) {
+    const tokens = titleTokens(item.title);
+    let dupIdx = -1;
+
+    for (let i = 0; i < kept.length; i++) {
+      const target = kept[i];
+      // 48시간 이내 올라온 유사 제목만 묶기
+      const timeDiffHrs = Math.abs(new Date(item.publishedAt) - new Date(target.publishedAt)) / 3600000;
+      if (timeDiffHrs > 48) continue;
+
+      const sameUrl = item.entryUrl && target.entryUrl && item.entryUrl === target.entryUrl;
+      const sim = jaccard(tokens, tokenCache[i]);
+      if (sameUrl || sim >= 0.62) {
+        dupIdx = i;
+        break;
+      }
+    }
+
+    if (dupIdx === -1) {
+      kept.push({
+        ...item,
+        alsoOn: item.alsoOn || [],
+      });
+      tokenCache.push(tokens);
+    } else {
+      const primary = kept[dupIdx];
+      // 다른 소스에서 또 올라왔다면 '다중 포착' 보너스 & 추가 출처 기록
+      const existingNames = new Set([primary.sourceShort, ...(primary.alsoOn || []).map((a) => a.sourceShort)]);
+      if (!existingNames.has(item.sourceShort)) {
+        primary.alsoOn = [...(primary.alsoOn || []), { sourceShort: item.sourceShort, url: item.url }];
+        const totalSites = 1 + primary.alsoOn.length;
+        if (primary.isTech) {
+          primary.bargainScore = Math.min(100, (primary.bargainScore || 0) + 15);
+          primary.isHotTechDeal = !primary.isEnded && primary.bargainScore >= 32;
+        }
+        primary.ssalmeokScore = Math.min(100, (primary.ssalmeokScore || 0) + 12);
+        const tag = `🔥 ${totalSites}곳 동시포착`;
+        primary.bargainReasons = [
+          tag,
+          ...(primary.bargainReasons || []).filter((r) => !r.includes('동시포착')),
+        ].slice(0, 3);
+      }
+      // 더 좋은 정보(직행 링크, 썸네일, 정답, 높은 반응)를 병합
+      if (!primary.entryUrl && item.entryUrl) {
+        primary.entryUrl = item.entryUrl;
+        primary.formType = item.formType;
+        primary.formLabel = item.formLabel;
+        primary.entryCta = item.entryCta;
+      }
+      if (!primary.thumbnail && item.thumbnail) primary.thumbnail = item.thumbnail;
+      if (!primary.quickAnswer && item.quickAnswer) primary.quickAnswer = item.quickAnswer;
+      primary.likes = Math.max(primary.likes || 0, item.likes || 0);
+      primary.comments = Math.max(primary.comments || 0, item.comments || 0);
+    }
+  }
+
+  return kept;
+}
+
+export async function runUpdate() {
+  const startedAt = Date.now();
+  const nowIso = new Date().toISOString();
+  const config = JSON.parse(await fs.readFile(CONFIG_PATH, 'utf-8'));
+  const previous = await readExistingData();
+  const hadPrevious = (previous.items || []).length > 0;
+
+  const prevById = new Map();
+  for (const item of previous.items || []) {
+    prevById.set(item.id, item);
+  }
+
+  console.log(`🌾 쌀먹 레이더 수집 시작 (${config.sources.length}개 소스)...`);
+
+  const results = await Promise.all(
+    config.sources.map(async (source) => {
+      const t0 = Date.now();
+      try {
+        const rawItems = await fetchSourceItems(source);
+        const classified = rawItems.map((it) => classifyItem(it, source));
+        const kept = source.onlySsalmeok ? classified.filter((it) => it.isSsalmeok) : classified;
+        const durationMs = Date.now() - t0;
+        console.log(`  ✅ ${source.name}: ${rawItems.length}건 수집 → ${kept.length}건 반영 (${durationMs}ms)`);
+        return {
+          status: {
+            id: source.id,
+            name: source.name,
+            shortName: source.shortName,
+            siteUrl: source.siteUrl,
+            color: source.color,
+            ok: true,
+            fetched: rawItems.length,
+            kept: kept.length,
+            durationMs,
+          },
+          items: kept,
+        };
+      } catch (err) {
+        const durationMs = Date.now() - t0;
+        console.warn(`  ⚠️ ${source.name} 수집 실패: ${err.message} (${durationMs}ms)`);
+        return {
+          status: {
+            id: source.id,
+            name: source.name,
+            shortName: source.shortName,
+            siteUrl: source.siteUrl,
+            color: source.color,
+            ok: false,
+            fetched: 0,
+            kept: 0,
+            durationMs,
+            error: err.message,
+          },
+          items: [],
+        };
+      }
+    })
+  );
+
+  const mergedMap = new Map();
+  const newlyDiscovered = [];
+  const retentionMs = (config.retentionHours || 72) * 3600 * 1000;
+  const cutoffTs = Date.now() - retentionMs;
+
+  for (const oldItem of previous.items || []) {
+    const pubTs = new Date(oldItem.publishedAt).getTime();
+    if (!Number.isNaN(pubTs) && pubTs >= cutoffTs) {
+      mergedMap.set(oldItem.id, { ...oldItem, alsoOn: [] });
+    }
+  }
+
+  for (const { items } of results) {
+    for (const fresh of items) {
+      const prev = prevById.get(fresh.id);
+      const merged = {
+        ...fresh,
+        firstSeenAt: prev?.firstSeenAt || nowIso,
+        entryUrl: prev?.entryUrl || '',
+        formType: prev?.formType || '',
+        formLabel: prev?.formLabel || '',
+        entryCta: prev?.entryCta || '',
+        entryChecked: Boolean(prev?.entryChecked),
+        alsoOn: [],
+      };
+      mergedMap.set(fresh.id, merged);
+      if (!prev) newlyDiscovered.push(merged);
+    }
+  }
+
+  const sortedRaw = [...mergedMap.values()]
+    .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
+    .slice(0, config.maxItems || 320);
+
+  const allItems = deduplicateAndBoost(sortedRaw);
+  const mergedCount = sortedRaw.length - allItems.length;
+
+  const enrichStats = await enrichEntryLinks(allItems, { maxLookups: 30 });
+  console.log(
+    `  🔗 직행 링크 추출: ${enrichStats.checked}건 확인 → ${enrichStats.found}건 외부 링크 발견 | 중복 병합 ${mergedCount}건`
+  );
+
+  const ssalmeokCount = allItems.filter((i) => i.isSsalmeok).length;
+  const gifticonCount = allItems.filter((i) => i.isGifticon).length;
+  const techHotCount = allItems.filter((i) => i.isHotTechDeal).length;
+
+  const payload = {
+    updatedAt: nowIso,
+    newBadgeMinutes: config.newBadgeMinutes || 120,
+    totalCount: allItems.length,
+    ssalmeokCount,
+    gifticonCount,
+    techHotCount,
+    sources: results.map((r) => r.status),
+    items: allItems,
+  };
+
+  await fs.mkdir(DOCS_DIR, { recursive: true });
+  await fs.writeFile(MANIFEST_PATH, JSON.stringify(PWA_MANIFEST, null, 2), 'utf-8');
+  await fs.writeFile(DATA_PATH, JSON.stringify(payload, null, 2), 'utf-8');
+  await fs.writeFile(HTML_PATH, renderHtml(payload), 'utf-8');
+
+  if (hadPrevious && newlyDiscovered.length > 0) {
+    const notifyRes = await sendNotifications(newlyDiscovered);
+    if (notifyRes.sent) {
+      console.log(`  🔔 신규 알림 발송: ${notifyRes.count}건`, notifyRes.results);
+    }
+  }
+
+  console.log(
+    `✨ 완료! 전체 ${allItems.length}건 (IT 초특가 ${techHotCount}건 / 기프티콘 ${gifticonCount}건 / 쌀먹 추천 ${ssalmeokCount}건) → docs/index.html 생성 (${Date.now() - startedAt}ms)`
+  );
+  return payload;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  runUpdate().catch((err) => {
+    console.error('❌ 업데이트 중 치명적 오류:', err);
+    process.exit(1);
+  });
+}

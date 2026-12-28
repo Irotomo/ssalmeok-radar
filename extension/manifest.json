@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "쌀먹 레이더 — 기프티콘 응모 원클릭 도우미",
+  "version": "1.0.0",
+  "description": "구글폼·네이버폼·웹 이벤트 페이지에 내 응모 정보를 로컬에서 안전하게 자동 입력해 줍니다. (최종 동의·제출은 직접 확인)",
+  "permissions": ["storage", "activeTab", "scripting"],
+  "action": {
+    "default_title": "쌀먹 응모 도우미 설정 & 지금 채우기",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://docs.google.com/forms/*",
+        "https://form.naver.com/*",
+        "https://office.naver.com/*",
+        "https://moaform.com/*",
+        "https://*.moaform.com/*",
+        "https://walla.my/*",
+        "https://smore.im/*",
+        "https://tally.so/*",
+        "https://*.typeform.com/*"
+      ],
+      "js": ["autofill.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

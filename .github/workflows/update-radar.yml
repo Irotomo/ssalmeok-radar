@@ -1,0 +1,54 @@
+name: Update Ssalmeok Radar
+
+on:
+  schedule:
+    # 30분마다 자동 실행 (GitHub Actions 스케줄 특성상 수 분 지연될 수 있음)
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'config/**'
+      - 'src/**'
+      - '.github/workflows/update-radar.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ssalmeok-radar-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Fetch community events and build HTML
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RADAR_PAGES_URL: ${{ secrets.RADAR_PAGES_URL }}
+        run: node src/update.mjs
+
+      - name: Commit and push updated dashboard
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain docs/)" ]; then
+            git add docs/data.json docs/index.html docs/manifest.json
+            git commit -m "chore: update ssalmeok radar ($(TZ='Asia/Seoul' date +'%Y-%m-%d %H:%M KST'))"
+            git pull --rebase origin main || true
+            git push
+          else
+            echo "No changes to commit."
+          fi

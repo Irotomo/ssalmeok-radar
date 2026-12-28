@@ -1,0 +1,169 @@
+import { decodeEntities, fetchWithRetry, normalizeUrl } from './utils.mjs';
+
+const IGNORED_HOST_RE =
+  /(?:^|\.)(?:ppomppu\.co\.kr|clien\.net|ruliweb\.com|dealbada\.com|w3\.org|googlesyndication\.com|doubleclick\.net|googletagmanager\.com|google-analytics\.com|kakao\.com\/sdk|facebook\.com\/tr|schema\.org|imgur\.com|giphy\.com|youtube\.com\/iframe_api|googleapis\.com|gstatic\.com)$/i;
+
+const ASSET_EXT_RE = /\.(?:jpg|jpeg|png|gif|webp|svg|ico|css|js|woff2?|ttf|mp4|webm)(?:\?|$)/i;
+
+function classifyOutboundUrl(url) {
+  if (/docs\.google\.com\/forms|forms\.gle/i.test(url)) return { type: 'google-form', label: '구글폼 자동입력', cta: '🚀 바로 응모' };
+  if (/form\.naver\.com|naver\.me|office\.naver\.com/i.test(url)) return { type: 'naver-form', label: '네이버폼 자동입력', cta: '🚀 바로 응모' };
+  if (/moaform\.com|walla\.my|smore\.im|typeform\.com|surveymonkey|tally\.so|survey|poll/i.test(url)) {
+    return { type: 'survey', label: '설문폼 자동입력', cta: '🚀 바로 응모' };
+  }
+  if (/coupang\.com|link\.coupang\.com/i.test(url)) return { type: 'shop', label: '쿠팡 직행', cta: '🛒 쿠팡 바로가기' };
+  if (/aliexpress\.com|s\.click\.aliexpress\.com/i.test(url)) return { type: 'shop', label: '알리 직행', cta: '🛒 알리 바로가기' };
+  if (/amazon\.(?:com|co\.jp)|amzn\.to/i.test(url)) return { type: 'shop', label: '아마존 직행', cta: '🛒 아마존 바로가기' };
+  if (/smartstore\.naver\.com|brand\.naver\.com|shopping\.naver\.com/i.test(url)) {
+    return { type: 'shop', label: '네이버 직행', cta: '🛒 네이버 바로가기' };
+  }
+  if (/gmarket\.co\.kr|auction\.co\.kr|11st\.co\.kr|ssg\.com|lotteon\.com|compuzone\.co\.kr|danawa\.com|apple\.com|samsung\.com|store\.steampowered\.com|store\.epicgames\.com|29cm\.co\.kr|musinsa\.com/i.test(url)) {
+    return { type: 'shop', label: '쇼핑몰 직행', cta: '🛒 상품 바로가기' };
+  }
+  return { type: 'event-page', label: '외부 바로가기', cta: '🚀 바로 가기' };
+}
+
+function isUsableEntryUrl(raw) {
+  try {
+    const u = new URL(raw);
+    if (!['http:', 'https:'].includes(u.protocol)) return false;
+    if (IGNORED_HOST_RE.test(u.hostname)) return false;
+    if (ASSET_EXT_RE.test(u.pathname)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function scoreCandidateUrl(url, preferShop = false) {
+  const { type } = classifyOutboundUrl(url);
+  if (preferShop) {
+    if (type === 'shop') return 100;
+    if (type === 'event-page') return 60;
+    return 40;
+  }
+  if (type === 'google-form') return 100;
+  if (type === 'naver-form') return 95;
+  if (type === 'survey') return 90;
+  if (type === 'shop') return 80;
+  if (/event|promo|apply|entry|quiz|benefit|campaign|gift/i.test(url)) return 75;
+  return 50;
+}
+
+function extractUrlsFromText(chunk) {
+  const decoded = decodeEntities(chunk);
+  const out = [];
+  for (const m of decoded.matchAll(/https?:\/\/[^\s"'<>()]+/gi)) {
+    const url = normalizeUrl(m[0].replace(/[.,;!?]+$/, ''));
+    if (isUsableEntryUrl(url)) out.push(url);
+  }
+  return [...new Set(out)];
+}
+
+function extractUrlsFromPpomppuHtml(html) {
+  const candidates = [];
+
+  for (const m of html.matchAll(/target=([A-Za-z0-9+/=_-]{12,})&(?:amp;)?encode=on/gi)) {
+    try {
+      const decoded = Buffer.from(decodeURIComponent(m[1]), 'base64').toString('utf-8').trim();
+      const url = normalizeUrl(decoded);
+      if (isUsableEntryUrl(url)) candidates.push(url);
+    } catch {
+      // ignore invalid base64
+    }
+  }
+
+  const bodyMatch = html.match(/<!--DCM_BODY-->([\s\S]*?)<!--\/DCM_BODY-->/i);
+  if (bodyMatch) {
+    candidates.push(...extractUrlsFromText(bodyMatch[1]));
+  }
+
+  return [...new Set(candidates)];
+}
+
+function extractUrlsFromClienHtml(html) {
+  const sections = [
+    ...(html.match(/<div class="attached_link"[\s\S]*?<\/div>/gi) || []),
+    ...(html.match(/<div class="post_article"[\s\S]*?<\/div>\s*<\/div>/gi) || []),
+  ];
+  return extractUrlsFromText(sections.join('\n'));
+}
+
+function extractUrlsFromRuliwebHtml(html) {
+  const sections = [
+    ...(html.match(/<div class="source_url[^"]*"[\s\S]*?<\/div>/gi) || []),
+    ...(html.match(/<div class="view_content[\s\S]*?<\/div>\s*<\/div>/gi) || []),
+  ];
+  return extractUrlsFromText(sections.join('\n'));
+}
+
+function extractUrlsFromDealbadaHtml(html) {
+  const sections = [
+    ...(html.match(/<section id="bo_v_link"[\s\S]*?<\/section>/gi) || []),
+    ...(html.match(/<div id="bo_v_con"[\s\S]*?<\/div>/gi) || []),
+  ];
+  return extractUrlsFromText(sections.join('\n'));
+}
+
+async function extractEntryLinkForItem(item) {
+  const preferShop = Boolean(item.isHotTechDeal && !item.isGifticon);
+  let urls = [];
+
+  if (item.sourceId.startsWith('ppomppu-')) {
+    const html = await fetchWithRetry(item.url, { encoding: 'euc-kr', timeoutMs: 8000, retries: 1 });
+    urls = extractUrlsFromPpomppuHtml(html);
+  } else if (item.sourceId === 'clien-jirum') {
+    const html = await fetchWithRetry(item.url, { encoding: 'utf-8', timeoutMs: 8000, retries: 1 });
+    urls = extractUrlsFromClienHtml(html);
+  } else if (item.sourceId === 'ruliweb-hotdeal') {
+    const html = await fetchWithRetry(item.url, { encoding: 'utf-8', timeoutMs: 8000, retries: 1 });
+    urls = extractUrlsFromRuliwebHtml(html);
+  } else if (item.sourceId === 'dealbada-domestic') {
+    const html = await fetchWithRetry(item.url, { encoding: 'utf-8', timeoutMs: 8000, retries: 1 });
+    urls = extractUrlsFromDealbadaHtml(html);
+  }
+
+  if (!urls.length) return null;
+  urls.sort((a, b) => scoreCandidateUrl(b, preferShop) - scoreCandidateUrl(a, preferShop));
+  const best = urls[0];
+  const info = classifyOutboundUrl(best);
+  return { entryUrl: best, formType: info.type, formLabel: info.label, entryCta: info.cta };
+}
+
+export async function enrichEntryLinks(items, { maxLookups = 30 } = {}) {
+  const targets = items
+    .filter(
+      (it) =>
+        !it.entryChecked &&
+        !it.isEnded &&
+        (it.isGifticon || it.sourceId === 'ppomppu-event' || it.isHotTechDeal)
+    )
+    .slice(0, maxLookups);
+
+  if (!targets.length) return { checked: 0, found: 0 };
+
+  let found = 0;
+  const chunkSize = 5;
+  for (let i = 0; i < targets.length; i += chunkSize) {
+    const batch = targets.slice(i, i + chunkSize);
+    await Promise.all(
+      batch.map(async (item) => {
+        try {
+          const info = await extractEntryLinkForItem(item);
+          item.entryChecked = true;
+          if (info) {
+            item.entryUrl = info.entryUrl;
+            item.formType = info.formType;
+            item.formLabel = info.formLabel;
+            item.entryCta = info.entryCta;
+            found++;
+          }
+        } catch {
+          // Retry next run
+        }
+      })
+    );
+  }
+
+  return { checked: targets.length, found };
+}

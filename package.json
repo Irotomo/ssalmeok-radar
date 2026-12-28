@@ -1,0 +1,14 @@
+{
+  "name": "ssalmeok-radar",
+  "version": "1.2.0",
+  "description": "IT·전자 초특가 & 기프티콘·쌀먹 이벤트 자동 감지 대시보드 + Chrome 원클릭 응모 도우미",
+  "type": "module",
+  "scripts": {
+    "update": "node src/update.mjs",
+    "watch": "node src/watch.mjs",
+    "start": "node src/watch.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

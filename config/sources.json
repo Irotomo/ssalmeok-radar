@@ -1,0 +1,115 @@
+{
+  "retentionHours": 72,
+  "maxItems": 320,
+  "newBadgeMinutes": 120,
+  "sources": [
+    {
+      "id": "ppomppu-event",
+      "name": "뽐뿌 이벤트",
+      "shortName": "뽐뿌 이벤트",
+      "type": "ppomppu-rss",
+      "url": "https://www.ppomppu.co.kr/rss.php?id=event2",
+      "siteUrl": "https://www.ppomppu.co.kr/zboard/zboard.php?id=event2",
+      "color": "#f59e0b",
+      "defaultSsalmeok": true,
+      "onlySsalmeok": false,
+      "limit": 30
+    },
+    {
+      "id": "ppomppu-coupon",
+      "name": "뽐뿌 쿠폰·퀴즈",
+      "shortName": "뽐뿌 쿠폰",
+      "type": "ppomppu-rss",
+      "url": "https://www.ppomppu.co.kr/rss.php?id=coupon",
+      "siteUrl": "https://www.ppomppu.co.kr/zboard/zboard.php?id=coupon",
+      "color": "#10b981",
+      "defaultSsalmeok": true,
+      "onlySsalmeok": false,
+      "limit": 30
+    },
+    {
+      "id": "ppomppu-hotdeal",
+      "name": "뽐뿌 게시판",
+      "shortName": "뽐뿌",
+      "type": "ppomppu-rss",
+      "url": "https://www.ppomppu.co.kr/rss.php?id=ppomppu",
+      "siteUrl": "https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu",
+      "color": "#3b82f6",
+      "defaultSsalmeok": false,
+      "onlySsalmeok": false,
+      "limit": 30
+    },
+    {
+      "id": "ppomppu-ali",
+      "name": "뽐뿌 알리뽐뿌",
+      "shortName": "알리뽐뿌",
+      "type": "ppomppu-rss",
+      "url": "https://www.ppomppu.co.kr/rss.php?id=ppomppu8",
+      "siteUrl": "https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu8",
+      "color": "#ef4444",
+      "defaultSsalmeok": false,
+      "onlySsalmeok": false,
+      "limit": 30
+    },
+    {
+      "id": "ppomppu-overseas",
+      "name": "뽐뿌 해외뽐뿌",
+      "shortName": "해외뽐뿌",
+      "type": "ppomppu-rss",
+      "url": "https://www.ppomppu.co.kr/rss.php?id=ppomppu4",
+      "siteUrl": "https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu4",
+      "color": "#0ea5e9",
+      "defaultSsalmeok": false,
+      "onlySsalmeok": false,
+      "limit": 30
+    },
+    {
+      "id": "ppomppu-money",
+      "name": "뽐뿌 재테크(선별)",
+      "shortName": "뽐뿌 재테크",
+      "type": "ppomppu-rss",
+      "url": "https://www.ppomppu.co.kr/rss.php?id=money",
+      "siteUrl": "https://www.ppomppu.co.kr/zboard/zboard.php?id=money",
+      "color": "#8b5cf6",
+      "defaultSsalmeok": false,
+      "onlySsalmeok": true,
+      "limit": 25
+    },
+    {
+      "id": "clien-jirum",
+      "name": "클리앙 알뜰구매",
+      "shortName": "클리앙",
+      "type": "clien-html",
+      "url": "https://www.clien.net/service/board/jirum",
+      "siteUrl": "https://www.clien.net/service/board/jirum",
+      "color": "#06b6d4",
+      "defaultSsalmeok": false,
+      "onlySsalmeok": false,
+      "limit": 30
+    },
+    {
+      "id": "ruliweb-hotdeal",
+      "name": "루리웹 핫딜",
+      "shortName": "루리웹",
+      "type": "ruliweb-rss",
+      "url": "https://bbs.ruliweb.com/market/board/1020/rss",
+      "siteUrl": "https://bbs.ruliweb.com/market/board/1020",
+      "color": "#6366f1",
+      "defaultSsalmeok": false,
+      "onlySsalmeok": false,
+      "limit": 30
+    },
+    {
+      "id": "dealbada-domestic",
+      "name": "딜바다 국내핫딜",
+      "shortName": "딜바다",
+      "type": "dealbada-html",
+      "url": "https://www.dealbada.com/bbs/board.php?bo_table=deal_domestic",
+      "siteUrl": "https://www.dealbada.com/bbs/board.php?bo_table=deal_domestic",
+      "color": "#ec4899",
+      "defaultSsalmeok": false,
+      "onlySsalmeok": false,
+      "limit": 25
+    }
+  ]
+}
