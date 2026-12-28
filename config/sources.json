@@ -79,19 +79,6 @@
       "limit": 25
     },
     {
-      "id": "ppomppu-phone",
-      "name": "뽐뿌 휴대폰뽐뿌",
-      "shortName": "휴대폰뽐뿌",
-      "type": "ppomppu-rss",
-      "url": "https://www.ppomppu.co.kr/rss.php?id=ppomppu2",
-      "siteUrl": "https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu2",
-      "color": "#0891b2",
-      "defaultBoardCategory": "모바일",
-      "defaultSsalmeok": false,
-      "onlySsalmeok": false,
-      "limit": 20
-    },
-    {
       "id": "ppomppu-event",
       "name": "뽐뿌 이벤트",
       "shortName": "뽐뿌 이벤트",
