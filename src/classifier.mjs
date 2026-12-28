@@ -157,6 +157,38 @@ function extractDeadline(text) {
   return '';
 }
 
+// 마감 임박순 정렬용 타임스탬프 추정 (KST 기준)
+function parseDeadlineTs(deadline) {
+  if (!deadline) return 0;
+  const now = Date.now();
+  if (/오늘\s*마감|선착순\s*마감/i.test(deadline)) return now + 6 * 3600 * 1000;
+  if (/소진\s*시/i.test(deadline)) return now + 12 * 3600 * 1000;
+
+  const nowKst = new Date(now + 9 * 3600 * 1000);
+  const year = nowKst.getUTCFullYear();
+
+  // 범위형(12/28~31 또는 12/28~1/5)은 종료일 추출
+  const rangeSameMonth = deadline.match(/(\d{1,2})[./]\d{1,2}\s*~\s*(\d{1,2})(?!\s*[./])/);
+  if (rangeSameMonth) {
+    const m = Number(rangeSameMonth[1]);
+    const d = Number(rangeSameMonth[2]);
+    const dt = new Date(`${year}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}T23:59:00+09:00`);
+    if (!Number.isNaN(dt.getTime())) return dt.getTime();
+  }
+
+  const allMd = [...deadline.matchAll(/(\d{1,2})[./](\d{1,2})/g)];
+  if (allMd.length) {
+    const last = allMd[allMd.length - 1];
+    const m = Number(last[1]);
+    const d = Number(last[2]);
+    let y = year;
+    if (m === 1 && nowKst.getUTCMonth() + 1 === 12) y = year + 1;
+    const dt = new Date(`${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}T23:59:00+09:00`);
+    if (!Number.isNaN(dt.getTime())) return dt.getTime();
+  }
+  return 0;
+}
+
 function extractQuickAnswer(title, snippet) {
   const combined = `${title} ${snippet}`;
   const m = combined.match(/정답\s*[:：\-]\s*([^\n\r,.]{1,35})/);
@@ -327,6 +359,7 @@ export function classifyItem(item, source) {
       (tech.isTech ? { key: 'tech', label: 'IT·전자', emoji: '💻' } : { key: 'hotdeal', label: '핫딜', emoji: '🔥' });
 
   const deadline = extractDeadline(targetText);
+  const deadlineTs = parseDeadlineTs(deadline);
   const quickAnswer = extractQuickAnswer(title, snippet);
   const priceText = extractPriceText(title);
   const entryMethod = detectEntryMethod({
@@ -357,6 +390,7 @@ export function classifyItem(item, source) {
     primaryCategoryEmoji: primaryCategory.emoji,
     tags: matchedTags.length > 0 ? matchedTags : [{ key: 'hotdeal', label: '핫딜', emoji: '🔥' }],
     deadline,
+    deadlineTs,
     quickAnswer,
   };
 }

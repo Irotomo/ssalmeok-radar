@@ -658,6 +658,99 @@ export function renderHtml(payload) {
     .sheet-item .ok { font-size: 13px; color: var(--green); font-weight: 700; }
     .sheet-item .err { font-size: 13px; color: var(--red); font-weight: 700; }
 
+    /* Settings Sheet Controls */
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--bg);
+      margin-bottom: 14px;
+    }
+
+    .seg-btn {
+      height: 34px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-3);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text-1);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    }
+
+    .sheet-pane { display: none; flex-direction: column; gap: 12px; max-height: 60vh; overflow-y: auto; }
+    .sheet-pane.active { display: flex; }
+
+    .field-group { display: flex; flex-direction: column; gap: 5px; }
+    .field-label { font-size: 12.5px; font-weight: 700; color: var(--text-2); }
+    .field-help { font-size: 11.5px; color: var(--text-3); line-height: 1.45; }
+
+    .toss-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-1);
+      font-size: 14px;
+      outline: none;
+    }
+    .toss-input:focus { border-color: var(--blue); }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-full {
+      flex: 1;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: none;
+      background: var(--blue);
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-full.soft { background: var(--blue-soft); color: var(--blue); }
+    .btn-full.gray { background: var(--chip-bg); color: var(--text-2); }
+
+    .bookmarklet-box {
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--bg);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bookmarklet-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: grab;
+      user-select: none;
+    }
+
     /* Toss Floating Toast */
     .toast {
       position: fixed;
@@ -708,6 +801,7 @@ export function renderHtml(payload) {
         <div class="header-actions">
           <button class="circle-btn" id="searchToggleBtn" title="검색" aria-label="검색">🔍</button>
           <button class="circle-btn" id="notifyToggleBtn" title="새 딜 알림 켜기" aria-label="알림">🔔</button>
+          <button class="circle-btn" id="settingsOpenBtn" title="키워드·자동입력·동기화 설정" aria-label="설정">⚙️</button>
           <button class="circle-btn" id="themeToggleBtn" title="다크/라이트 전환" aria-label="테마">🌓</button>
         </div>
       </div>
@@ -763,8 +857,64 @@ export function renderHtml(payload) {
       <div class="sheet-title">정렬 기준</div>
       <div class="sheet-list" id="sortOptions">
         <button class="sheet-item" data-sort="bargain"><span>초특가·인기순</span><span class="check" data-check="bargain">✓</span></button>
+        <button class="sheet-item" data-sort="deadline"><span>마감 임박순</span><span class="check" data-check="deadline"></span></button>
         <button class="sheet-item" data-sort="latest"><span>최신순</span><span class="check" data-check="latest"></span></button>
         <button class="sheet-item" data-sort="popular"><span>댓글·추천 많은순</span><span class="check" data-check="popular"></span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Bottom Sheet (Keywords / Bookmarklet Autofill / Device Sync) -->
+  <div class="sheet-backdrop" id="settingsSheet">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">내 맞춤 설정</div>
+      <div class="seg-tabs" id="settingsTabs">
+        <button class="seg-btn active" data-pane="paneKeywords">키워드 필터</button>
+        <button class="seg-btn" data-pane="paneBookmarklet">무설치 자동입력</button>
+        <button class="seg-btn" data-pane="paneSync">PC↔폰 동기화</button>
+      </div>
+
+      <div class="sheet-pane active" id="paneKeywords">
+        <div class="field-group">
+          <label class="field-label" for="watchKwInput">강조할 관심 키워드 (쉼표로 구분)</label>
+          <input class="toss-input" id="watchKwInput" placeholder="예: 에어팟, SSD, 모니터, 스타벅스" />
+          <div class="field-help">매칭된 글은 파란 '내 관심' 배지와 함께 최상단에 노출되고 알림이 우선 발송돼요.</div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="muteKwInput">숨길(제외) 키워드 (쉼표로 구분)</label>
+          <input class="toss-input" id="muteKwInput" placeholder="예: 의자, 리필, 키즈폰" />
+          <div class="field-help">불필요한 상품군을 피드에서 자동으로 가려줘요.</div>
+        </div>
+        <button class="btn-full" id="saveKeywordsBtn">키워드 저장하기</button>
+      </div>
+
+      <div class="sheet-pane" id="paneBookmarklet">
+        <div class="field-help">확장프로그램 설치 없이 <b>모든 PC 브라우저(크롬·엣지·웨일·사파리)</b>에서 동작해요. 입력 정보는 내 기기에만 저장돼요.</div>
+        <div class="field-group">
+          <input class="toss-input" id="bmName" placeholder="이름 (예: 홍길동)" autocomplete="off" />
+          <input class="toss-input" id="bmPhone" placeholder="휴대폰 번호 (예: 010-1234-5678)" autocomplete="off" />
+          <input class="toss-input" id="bmEmail" placeholder="이메일 (예: me@gmail.com)" autocomplete="off" />
+        </div>
+        <div class="bookmarklet-box">
+          <a class="bookmarklet-link" id="bookmarkletLink" href="#" onclick="event.preventDefault();alert('이 버튼을 브라우저 즐겨찾기 바(북마크 바)로 끌어다 놓으세요!');">🌾 응모 채우기</a>
+          <div class="field-help">위 파란 버튼을 <b>브라우저 즐겨찾기 바</b>로 드래그해 두면, 구글폼·네이버폼에서 클릭 한 번으로 자동 입력돼요!</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-full soft" id="copyPhoneBtn">번호 복사 (모바일용)</button>
+          <button class="btn-full gray" id="copyEmailBtn">이메일 복사</button>
+        </div>
+      </div>
+
+      <div class="sheet-pane" id="paneSync">
+        <div class="field-help">저장함·완료목록·키워드는 기본적으로 <b>기기마다 따로 저장</b>돼요. PC와 스마트폰을 맞추고 싶을 때 아래 버튼으로 1초 만에 옮길 수 있어요. (개인정보인 연락처·이메일은 동기화 링크에 포함되지 않아 안전해요!)</div>
+        <div class="btn-row">
+          <button class="btn-full" id="copySyncUrlBtn">🔗 내 전용 동기화 링크 복사</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn-full soft" id="copySyncCodeBtn">동기화 코드 복사</button>
+          <button class="btn-full gray" id="importSyncCodeBtn">코드 불러오기</button>
+        </div>
       </div>
     </div>
   </div>
@@ -788,6 +938,8 @@ export function renderHtml(payload) {
       const STAR_KEY = 'ssalmeok_star_v1';
       const THEME_KEY = 'ssalmeok_theme_v2';
       const NOTIFY_KEY = 'ssalmeok_browser_notify_v1';
+      const PREF_KEY = 'ssalmeok_prefs_v1';
+      const BM_KEY = 'ssalmeok_bm_profile_v1';
 
       const loadSet = (k) => {
         try { return new Set(JSON.parse(localStorage.getItem(k) || '[]')); }
@@ -796,6 +948,16 @@ export function renderHtml(payload) {
       const saveSet = (k, s) => {
         try { localStorage.setItem(k, JSON.stringify([...s].slice(-500))); } catch {}
       };
+      const loadJson = (k, fb) => {
+        try { return JSON.parse(localStorage.getItem(k) || 'null') || fb; }
+        catch { return fb; }
+      };
+      const saveJson = (k, v) => {
+        try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+      };
+
+      const prefs = loadJson(PREF_KEY, { watch: [], mute: [] });
+      const bmProfile = loadJson(BM_KEY, { name: '', phone: '', email: '' });
 
       const state = {
         tab: 'tech',
@@ -806,7 +968,63 @@ export function renderHtml(payload) {
         pageSize: 40,
         done: loadSet(DONE_KEY),
         stars: loadSet(STAR_KEY),
+        watch: prefs.watch || [],
+        mute: prefs.mute || [],
       };
+
+      // Import settings automatically when opened via #sync=<base64>
+      function applySyncCode(b64, silent = false) {
+        try {
+          const bin = atob(b64.replace(/-/g, '+').replace(/_/g, '/'));
+          const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+          const parsed = JSON.parse(new TextDecoder().decode(bytes));
+          if (Array.isArray(parsed.stars)) parsed.stars.forEach((id) => state.stars.add(id));
+          if (Array.isArray(parsed.done)) parsed.done.forEach((id) => state.done.add(id));
+          if (Array.isArray(parsed.watch)) state.watch = [...new Set([...state.watch, ...parsed.watch])];
+          if (Array.isArray(parsed.mute)) state.mute = [...new Set([...state.mute, ...parsed.mute])];
+          saveSet(STAR_KEY, state.stars);
+          saveSet(DONE_KEY, state.done);
+          saveJson(PREF_KEY, { watch: state.watch, mute: state.mute });
+          if (!silent) showToast('내 설정(저장함·키워드·완료)을 불러왔어요!');
+          return true;
+        } catch {
+          if (!silent) showToast('올바르지 않은 동기화 코드예요');
+          return false;
+        }
+      }
+
+      function exportSyncCode() {
+        const payload = {
+          stars: [...state.stars].slice(-120),
+          done: [...state.done].slice(-150),
+          watch: state.watch.slice(0, 30),
+          mute: state.mute.slice(0, 30),
+        };
+        const bytes = new TextEncoder().encode(JSON.stringify(payload));
+        let bin = '';
+        bytes.forEach((b) => { bin += String.fromCharCode(b); });
+        return btoa(bin).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
+      }
+
+      if (location.hash && location.hash.startsWith('#sync=')) {
+        const code = location.hash.slice(6);
+        if (applySyncCode(code, true)) {
+          history.replaceState(null, '', location.pathname + location.search);
+          setTimeout(() => showToast('다른 기기의 내 설정을 동기화했어요!'), 300);
+        }
+      }
+
+      function matchesWatch(item) {
+        if (!state.watch.length) return false;
+        const hay = (item.title + ' ' + (item.snippet || '') + ' ' + (item.entryMethodLabel || '')).toLowerCase();
+        return state.watch.some((kw) => kw && hay.includes(kw.toLowerCase()));
+      }
+
+      function matchesMute(item) {
+        if (!state.mute.length) return false;
+        const hay = (item.title + ' ' + (item.snippet || '')).toLowerCase();
+        return state.mute.some((kw) => kw && hay.includes(kw.toLowerCase()));
+      }
 
       // Theme init (Toss clean light default)
       const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
@@ -982,6 +1200,7 @@ export function renderHtml(payload) {
       function getFilteredItems() {
         const q = state.search.trim().toLowerCase();
         let list = (DATA.items || []).filter((item) => {
+          if (matchesMute(item)) return false;
           if (state.tab === 'tech' && (!item.isHotTechDeal || item.isGame)) return false;
           if (state.tab === 'gifticon' && !item.isGifticon) return false;
           if (state.tab === 'ssalmeok' && (!item.isSsalmeok || item.isGame)) return false;
@@ -1010,7 +1229,14 @@ export function renderHtml(payload) {
         });
 
         list.sort((a, b) => {
-          if (state.sort === 'bargain') {
+          const watchDiff = (matchesWatch(b) ? 1 : 0) - (matchesWatch(a) ? 1 : 0);
+          if (watchDiff !== 0) return watchDiff;
+
+          if (state.sort === 'deadline') {
+            const da = a.deadlineTs || 9e15;
+            const db = b.deadlineTs || 9e15;
+            if (da !== db) return da - db;
+          } else if (state.sort === 'bargain') {
             const sb = (b.bargainScore || 0) + (b.isSsalmeok ? Math.round((b.ssalmeokScore || 0) * 0.4) : 0);
             const sa = (a.bargainScore || 0) + (a.isSsalmeok ? Math.round((a.ssalmeokScore || 0) * 0.4) : 0);
             if (sb !== sa) return sb - sa;
@@ -1080,6 +1306,7 @@ export function renderHtml(payload) {
               : esc(item.primaryCategoryEmoji || '⚡');
 
           const highlightParts = [];
+          if (matchesWatch(item)) highlightParts.push('<span class="reason-pill blue">★ 내 관심</span>');
           if (item.priceText) highlightParts.push('<span class="price-strong">' + esc(item.priceText) + '</span>');
           if (reason) highlightParts.push('<span class="reason-pill ' + reason.cls + '">' + esc(reason.text) + '</span>');
           if (item.deadline && (!reason || reason.text !== item.deadline)) {
@@ -1194,7 +1421,7 @@ export function renderHtml(payload) {
 
       // Sort Bottom Sheet
       const sortSheet = document.getElementById('sortSheet');
-      const SORT_LABELS = { bargain: '추천순', latest: '최신순', popular: '인기순' };
+      const SORT_LABELS = { bargain: '추천순', deadline: '마감임박', latest: '최신순', popular: '인기순' };
       document.getElementById('sortOpenBtn').addEventListener('click', () => sortSheet.classList.add('open'));
       sortSheet.addEventListener('click', (e) => {
         if (e.target === sortSheet) { sortSheet.classList.remove('open'); return; }
@@ -1207,6 +1434,88 @@ export function renderHtml(payload) {
         });
         sortSheet.classList.remove('open');
         renderFeed();
+      });
+
+      // Settings Bottom Sheet (Keywords / Bookmarklet / Sync)
+      const settingsSheet = document.getElementById('settingsSheet');
+      const watchInput = document.getElementById('watchKwInput');
+      const muteInput = document.getElementById('muteKwInput');
+      const bmName = document.getElementById('bmName');
+      const bmPhone = document.getElementById('bmPhone');
+      const bmEmail = document.getElementById('bmEmail');
+      const bmLink = document.getElementById('bookmarkletLink');
+
+      function buildBookmarkletHref(p) {
+        const cfg = JSON.stringify({ n: p.name || '', p: p.phone || '', e: p.email || '' });
+        const fn = "(function(c){var s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set,f=0,d=(c.p||'').replace(/\\\\D/g,'');document.querySelectorAll('input,textarea').forEach(function(el){if(el.disabled||el.readOnly||['hidden','submit','button','checkbox','radio','password','file'].indexOf((el.type||'text').toLowerCase())>-1)return;var box=el.closest('[role=listitem],.question_box,.form-group,tr,li'),ctx=[el.name,el.id,el.placeholder,el.getAttribute('aria-label'),box?box.textContent.slice(0,100):''].join(' '),v='';if(el.type==='email'||/이메일|e-?mail/i.test(ctx))v=c.e;else if(el.type==='tel'||/휴대폰|핸드폰|전화|연락처|phone|mobile/i.test(ctx))v=/없이|숫자만/i.test(ctx)?d:c.p;else if(/성함|성명|이름|응모자|수령인|\\\\bname\\\\b/i.test(ctx)&&!/회사|소속|닉네임/i.test(ctx))v=c.n;if(v){s.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.style.boxShadow='0 0 0 2px #3182f6';f++;}});alert(f>0?'🌾 '+f+'개 항목 입력 완료! 개인정보 동의와 제출 버튼을 확인 후 클릭하세요.':'입력할 수 있는 이름/연락처/이메일 칸을 찾지 못했어요.');})(" + cfg + ");";
+        return 'javascript:' + encodeURIComponent(fn);
+      }
+
+      function refreshBookmarklet() {
+        const p = { name: bmName.value.trim(), phone: bmPhone.value.trim(), email: bmEmail.value.trim() };
+        saveJson(BM_KEY, p);
+        bmLink.setAttribute('href', buildBookmarkletHref(p));
+      }
+
+      document.getElementById('settingsOpenBtn').addEventListener('click', () => {
+        watchInput.value = state.watch.join(', ');
+        muteInput.value = state.mute.join(', ');
+        bmName.value = bmProfile.name || '';
+        bmPhone.value = bmProfile.phone || '';
+        bmEmail.value = bmProfile.email || '';
+        refreshBookmarklet();
+        settingsSheet.classList.add('open');
+      });
+
+      settingsSheet.addEventListener('click', (e) => {
+        if (e.target === settingsSheet) settingsSheet.classList.remove('open');
+      });
+
+      document.getElementById('settingsTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        document.querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.sheet-pane').forEach((p) => p.classList.toggle('active', p.id === btn.dataset.pane));
+      });
+
+      document.getElementById('saveKeywordsBtn').addEventListener('click', () => {
+        state.watch = watchInput.value.split(',').map((s) => s.trim()).filter(Boolean);
+        state.mute = muteInput.value.split(',').map((s) => s.trim()).filter(Boolean);
+        saveJson(PREF_KEY, { watch: state.watch, mute: state.mute });
+        settingsSheet.classList.remove('open');
+        renderHero();
+        renderFeed();
+        showToast('관심·제외 키워드를 저장했어요');
+      });
+
+      [bmName, bmPhone, bmEmail].forEach((inp) => inp.addEventListener('input', refreshBookmarklet));
+
+      document.getElementById('copyPhoneBtn').addEventListener('click', () => {
+        const v = bmPhone.value.trim();
+        if (!v) { showToast('먼저 휴대폰 번호를 입력해 주세요'); return; }
+        navigator.clipboard?.writeText(v).then(() => showToast('휴대폰 번호를 복사했어요'));
+      });
+      document.getElementById('copyEmailBtn').addEventListener('click', () => {
+        const v = bmEmail.value.trim();
+        if (!v) { showToast('먼저 이메일을 입력해 주세요'); return; }
+        navigator.clipboard?.writeText(v).then(() => showToast('이메일을 복사했어요'));
+      });
+
+      document.getElementById('copySyncUrlBtn').addEventListener('click', () => {
+        const base = location.origin && location.origin !== 'null' ? (location.origin + location.pathname) : 'https://irotomo.github.io/ssalmeok-radar/';
+        const url = base + '#sync=' + exportSyncCode();
+        navigator.clipboard?.writeText(url).then(() => showToast('전용 동기화 링크를 복사했어요! 폰에서 열어보세요'));
+      });
+      document.getElementById('copySyncCodeBtn').addEventListener('click', () => {
+        navigator.clipboard?.writeText(exportSyncCode()).then(() => showToast('동기화 코드를 복사했어요'));
+      });
+      document.getElementById('importSyncCodeBtn').addEventListener('click', () => {
+        const code = prompt('다른 기기에서 복사한 동기화 코드를 붙여넣어 주세요:');
+        if (code && applySyncCode(code.trim())) {
+          settingsSheet.classList.remove('open');
+          renderHero();
+          renderFeed();
+        }
       });
 
       // Source Filter / Status Bottom Sheet
@@ -1291,7 +1600,7 @@ export function renderHtml(payload) {
               document.getElementById('updateBanner').classList.add('show');
               if (notifyOn && 'Notification' in window && Notification.permission === 'granted') {
                 const fresh = (latest.items || []).filter(
-                  (it) => !seenIds.has(it.id) && !it.isEnded && (it.isHotTechDeal || it.isGifticon)
+                  (it) => !seenIds.has(it.id) && !it.isEnded && !matchesMute(it) && (matchesWatch(it) || it.isHotTechDeal || it.isGifticon)
                 );
                 for (const it of fresh.slice(0, 3)) {
                   seenIds.add(it.id);

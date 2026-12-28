@@ -34,17 +34,49 @@ async function readExistingData() {
   }
 }
 
-// 제목 정규화 토큰 (다중 커뮤니티 중복 딜 포착용)
-function titleTokens(title = '') {
-  const cleaned = title
-    .toLowerCase()
+// 한·영 혼용 브랜드/제품명 정규화 (예: "에어팟 프로 3" == "AirPods Pro 3")
+const BILINGUAL_MAP = [
+  [/에어팟|airpods?/gi, ' airpods '],
+  [/애플워치|apple\s*watch/gi, ' applewatch '],
+  [/아이패드|ipad/gi, ' ipad '],
+  [/아이폰|iphone/gi, ' iphone '],
+  [/맥북|macbook/gi, ' macbook '],
+  [/애플|apple/gi, ' apple '],
+  [/갤럭시|galaxy/gi, ' galaxy '],
+  [/아마존|미아마존|amazon/gi, ' amazon '],
+  [/알리익스프레스|알리/gi, ' aliexpress '],
+  [/보스|bose/gi, ' bose '],
+  [/앤커|anker/gi, ' anker '],
+  [/마샬|marshall/gi, ' marshall '],
+  [/베이스어스|baseus/gi, ' baseus '],
+  [/소니|sony/gi, ' sony '],
+  [/로지텍|logitech/gi, ' logitech '],
+  [/샤오미|xiaomi/gi, ' xiaomi '],
+  [/에픽\s*(?:게임즈|스토어)|epic\s*(?:games|store)/gi, ' epic '],
+  [/모뉴먼트\s*밸리|monument\s*valley/gi, ' monumentvalley '],
+  [/프로|pro/gi, ' pro '],
+  [/스피커|speaker/gi, ' speaker '],
+  [/헤드폰|headphone/gi, ' headphone '],
+  [/이어폰|earbuds?/gi, ' earbuds '],
+  [/세대/gi, ' '],
+];
+
+export function titleTokens(title = '') {
+  let normalized = title.toLowerCase();
+  for (const [re, rep] of BILINGUAL_MAP) {
+    normalized = normalized.replace(re, rep);
+  }
+  const cleaned = normalized
     .replace(/\[[^\]]*\]/g, ' ')
     .replace(/\([^)]*\)/g, ' ')
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  const stop = new Set(['무료', '무배', '할인', '특가', '다시', '풀림', '판매', '시작', '이벤트', '정답', '퀴즈', '쿠폰', '포함']);
-  return new Set(cleaned.split(' ').filter((w) => w.length >= 2 && !stop.has(w)));
+  const stop = new Set([
+    '무료', '무배', '할인', '특가', '다시', '풀림', '판매', '시작', '이벤트', '정답', '퀴즈', '쿠폰', '포함',
+    '끌올', '미국내', '직배', 'wireless', 'with', 'active', 'noise', 'cancellation', 'the', 'and', 'for',
+  ]);
+  return new Set(cleaned.split(' ').filter((w) => (w.length >= 2 || /^\d+$/.test(w)) && !stop.has(w)));
 }
 
 function jaccard(setA, setB) {
@@ -52,11 +84,14 @@ function jaccard(setA, setB) {
   let inter = 0;
   for (const w of setA) if (setB.has(w)) inter++;
   const union = setA.size + setB.size - inter;
-  return union ? inter / union : 0;
+  const minSize = Math.min(setA.size, setB.size);
+  // 짧은 제목이 긴 영문 제목의 핵심 토큰 80%+를 포함해도 동일 상품으로 인식
+  const overlap = minSize >= 3 ? inter / minSize : 0;
+  return Math.max(union ? inter / union : 0, overlap >= 0.8 ? 0.72 : 0);
 }
 
 // 여러 커뮤니티에 동시에 뜬 동일 딜을 하나로 묶고 '🔥 N곳 동시 포착' 보너스 부여
-function deduplicateAndBoost(items) {
+export function deduplicateAndBoost(items) {
   const kept = [];
   const tokenCache = [];
 
@@ -245,8 +280,9 @@ export async function runUpdate() {
   };
 
   await fs.mkdir(DOCS_DIR, { recursive: true });
-  await fs.writeFile(MANIFEST_PATH, JSON.stringify(PWA_MANIFEST, null, 2), 'utf-8');
-  await fs.writeFile(DATA_PATH, JSON.stringify(payload, null, 2), 'utf-8');
+  await fs.writeFile(MANIFEST_PATH, JSON.stringify(PWA_MANIFEST), 'utf-8');
+  // Compact JSON to cut repo size & mobile fetch size by ~45%
+  await fs.writeFile(DATA_PATH, JSON.stringify(payload), 'utf-8');
   await fs.writeFile(HTML_PATH, renderHtml(payload), 'utf-8');
 
   if (hadPrevious && newlyDiscovered.length > 0) {
