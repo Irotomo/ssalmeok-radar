@@ -1,40 +1,31 @@
 {
   "retentionHours": 72,
-  "maxItems": 320,
+  "maxItems": 600,
   "newBadgeMinutes": 120,
   "sources": [
     {
-      "id": "ppomppu-event",
-      "name": "뽐뿌 이벤트",
-      "shortName": "뽐뿌 이벤트",
-      "type": "ppomppu-rss",
-      "url": "https://www.ppomppu.co.kr/rss.php?id=event2",
-      "siteUrl": "https://www.ppomppu.co.kr/zboard/zboard.php?id=event2",
-      "color": "#f59e0b",
-      "defaultSsalmeok": true,
+      "id": "coolenjoy-jirum",
+      "name": "쿨엔조이 지름·알뜰",
+      "shortName": "쿨엔조이",
+      "type": "coolenjoy-html",
+      "urls": [
+        "https://coolenjoy.net/bbs/jirum",
+        "https://coolenjoy.net/bbs/jirum?page=2"
+      ],
+      "siteUrl": "https://coolenjoy.net/bbs/jirum",
+      "color": "#2563eb",
+      "defaultSsalmeok": false,
       "onlySsalmeok": false,
       "limit": 30
     },
     {
-      "id": "ppomppu-coupon",
-      "name": "뽐뿌 쿠폰·퀴즈",
-      "shortName": "뽐뿌 쿠폰",
-      "type": "ppomppu-rss",
-      "url": "https://www.ppomppu.co.kr/rss.php?id=coupon",
-      "siteUrl": "https://www.ppomppu.co.kr/zboard/zboard.php?id=coupon",
-      "color": "#10b981",
-      "defaultSsalmeok": true,
-      "onlySsalmeok": false,
-      "limit": 30
-    },
-    {
-      "id": "ppomppu-hotdeal",
-      "name": "뽐뿌 게시판",
-      "shortName": "뽐뿌",
-      "type": "ppomppu-rss",
-      "url": "https://www.ppomppu.co.kr/rss.php?id=ppomppu",
-      "siteUrl": "https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu",
-      "color": "#3b82f6",
+      "id": "fmkorea-hotdeal",
+      "name": "에펨코리아 핫딜",
+      "shortName": "펨코",
+      "type": "fmkorea-html",
+      "url": "https://www.fmkorea.com/hotdeal",
+      "siteUrl": "https://www.fmkorea.com/hotdeal",
+      "color": "#4f46e5",
       "defaultSsalmeok": false,
       "onlySsalmeok": false,
       "limit": 30
@@ -64,6 +55,79 @@
       "limit": 30
     },
     {
+      "id": "ppomppu-hotdeal",
+      "name": "뽐뿌 게시판",
+      "shortName": "뽐뿌",
+      "type": "ppomppu-rss",
+      "url": "https://www.ppomppu.co.kr/rss.php?id=ppomppu",
+      "siteUrl": "https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu",
+      "color": "#3b82f6",
+      "defaultSsalmeok": false,
+      "onlySsalmeok": false,
+      "limit": 30
+    },
+    {
+      "id": "ppomppu-pmarket",
+      "name": "뽐뿌 쇼핑뽐뿌",
+      "shortName": "쇼핑뽐뿌",
+      "type": "ppomppu-rss",
+      "url": "https://www.ppomppu.co.kr/rss.php?id=pmarket",
+      "siteUrl": "https://www.ppomppu.co.kr/zboard/zboard.php?id=pmarket",
+      "color": "#0284c7",
+      "defaultSsalmeok": false,
+      "onlySsalmeok": false,
+      "limit": 25
+    },
+    {
+      "id": "ppomppu-phone",
+      "name": "뽐뿌 휴대폰뽐뿌",
+      "shortName": "휴대폰뽐뿌",
+      "type": "ppomppu-rss",
+      "url": "https://www.ppomppu.co.kr/rss.php?id=ppomppu2",
+      "siteUrl": "https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu2",
+      "color": "#0891b2",
+      "defaultBoardCategory": "모바일",
+      "defaultSsalmeok": false,
+      "onlySsalmeok": false,
+      "limit": 20
+    },
+    {
+      "id": "ppomppu-event",
+      "name": "뽐뿌 이벤트",
+      "shortName": "뽐뿌 이벤트",
+      "type": "ppomppu-rss",
+      "url": "https://www.ppomppu.co.kr/rss.php?id=event2",
+      "siteUrl": "https://www.ppomppu.co.kr/zboard/zboard.php?id=event2",
+      "color": "#f59e0b",
+      "defaultSsalmeok": true,
+      "onlySsalmeok": false,
+      "limit": 30
+    },
+    {
+      "id": "ppomppu-event-official",
+      "name": "뽐뿌 공식이벤트",
+      "shortName": "뽐뿌 공식",
+      "type": "ppomppu-rss",
+      "url": "https://www.ppomppu.co.kr/rss.php?id=event",
+      "siteUrl": "https://www.ppomppu.co.kr/zboard/zboard.php?id=event",
+      "color": "#d97706",
+      "defaultSsalmeok": true,
+      "onlySsalmeok": false,
+      "limit": 20
+    },
+    {
+      "id": "ppomppu-coupon",
+      "name": "뽐뿌 쿠폰·퀴즈",
+      "shortName": "뽐뿌 쿠폰",
+      "type": "ppomppu-rss",
+      "url": "https://www.ppomppu.co.kr/rss.php?id=coupon",
+      "siteUrl": "https://www.ppomppu.co.kr/zboard/zboard.php?id=coupon",
+      "color": "#10b981",
+      "defaultSsalmeok": true,
+      "onlySsalmeok": false,
+      "limit": 30
+    },
+    {
       "id": "ppomppu-money",
       "name": "뽐뿌 재테크(선별)",
       "shortName": "뽐뿌 재테크",
@@ -80,7 +144,10 @@
       "name": "클리앙 알뜰구매",
       "shortName": "클리앙",
       "type": "clien-html",
-      "url": "https://www.clien.net/service/board/jirum",
+      "urls": [
+        "https://www.clien.net/service/board/jirum",
+        "https://www.clien.net/service/board/jirum?&od=T31&category=0&po=1"
+      ],
       "siteUrl": "https://www.clien.net/service/board/jirum",
       "color": "#06b6d4",
       "defaultSsalmeok": false,
@@ -102,7 +169,7 @@
     {
       "id": "dealbada-domestic",
       "name": "딜바다 국내핫딜",
-      "shortName": "딜바다",
+      "shortName": "딜바다 국내",
       "type": "dealbada-html",
       "url": "https://www.dealbada.com/bbs/board.php?bo_table=deal_domestic",
       "siteUrl": "https://www.dealbada.com/bbs/board.php?bo_table=deal_domestic",
@@ -110,6 +177,56 @@
       "defaultSsalmeok": false,
       "onlySsalmeok": false,
       "limit": 25
+    },
+    {
+      "id": "dealbada-oversea",
+      "name": "딜바다 해외핫딜",
+      "shortName": "딜바다 해외",
+      "type": "dealbada-html",
+      "url": "https://www.dealbada.com/bbs/board.php?bo_table=deal_oversea",
+      "siteUrl": "https://www.dealbada.com/bbs/board.php?bo_table=deal_oversea",
+      "color": "#db2777",
+      "defaultSsalmeok": false,
+      "onlySsalmeok": false,
+      "limit": 25
+    },
+    {
+      "id": "gnews-gifticon",
+      "name": "전국 기프티콘·설문 뉴스",
+      "shortName": "웹·뉴스 이벤트",
+      "type": "google-news-rss",
+      "url": "https://news.google.com/rss/search?q=(%EA%B8%B0%ED%94%84%ED%8B%B0%EC%BD%98+OR+%EC%8A%A4%ED%83%80%EB%B2%85%EC%8A%A4+OR+%EC%83%81%ED%92%88%EA%B6%8C)+(%EC%9D%B4%EB%B2%A4%ED%8A%B8+OR+%EC%84%A4%EB%AC%B8%EC%A1%B0%EC%82%AC+OR+%EB%A7%8C%EC%A1%B1%EB%8F%84%EC%A1%B0%EC%82%AC)+when:5d&hl=ko&gl=KR&ceid=KR:ko",
+      "siteUrl": "https://news.google.com/",
+      "color": "#14b8a6",
+      "defaultSsalmeok": false,
+      "onlySsalmeok": true,
+      "limit": 25
+    },
+    {
+      "id": "gnews-it-sale",
+      "name": "IT·전자 특가 뉴스",
+      "shortName": "IT 뉴스특가",
+      "type": "google-news-rss",
+      "url": "https://news.google.com/rss/search?q=(SSD+OR+%EB%AA%A8%EB%8B%88%ED%84%B0+OR+%EC%9D%B4%EC%96%B4%ED%8F%B0+OR+%EB%85%B8%ED%8A%B8%EB%B6%81+OR+%EA%B3%B5%EC%9C%A0%EA%B8%B0+OR+%ED%82%A4%EB%B3%B4%EB%93%9C)+(%ED%8A%B9%EA%B0%80+OR+%ED%95%A0%EC%9D%B8+OR+%EC%97%AD%EB%8C%80%EA%B0%80)+when:3d&hl=ko&gl=KR&ceid=KR:ko",
+      "siteUrl": "https://news.google.com/",
+      "color": "#3b82f6",
+      "defaultBoardCategory": "IT",
+      "defaultSsalmeok": false,
+      "onlySsalmeok": false,
+      "limit": 20
+    },
+    {
+      "id": "epic-free-official",
+      "name": "에픽게임즈 공식 무료",
+      "shortName": "에픽 공식",
+      "type": "epic-free-json",
+      "url": "https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=ko&country=KR&allowCountries=KR",
+      "siteUrl": "https://store.epicgames.com/ko/free-games",
+      "color": "#334155",
+      "defaultBoardCategory": "게임",
+      "defaultSsalmeok": true,
+      "onlySsalmeok": false,
+      "limit": 10
     }
   ]
 }

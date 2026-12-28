@@ -803,6 +803,7 @@ export function renderHtml(payload) {
         source: 'all',
         search: '',
         sort: 'bargain',
+        pageSize: 40,
         done: loadSet(DONE_KEY),
         stars: loadSet(STAR_KEY),
       };
@@ -910,7 +911,7 @@ export function renderHtml(payload) {
           cta.className = 'hero-cta';
           cta.onclick = () => openBatchGifticons(5);
         } else if (state.tab === 'tech') {
-          eyebrow.textContent = '키워드 없이 자동 선별 · 9개 커뮤니티';
+          eyebrow.textContent = '키워드 없이 자동 선별 · ' + (DATA.sources || []).length + '개 소스';
           headline.innerHTML = '지금 싼 IT·전자기기 <strong>' + techCount + '건</strong>';
           cta.textContent = state.chip === 'new' ? '전체 보기' : '방금 뜬 글 ' + newCount;
           cta.className = 'hero-cta soft';
@@ -1052,7 +1053,8 @@ export function renderHtml(payload) {
           return;
         }
 
-        container.innerHTML = list.map((item) => {
+        const visibleList = list.slice(0, state.pageSize);
+        const rowsHtml = visibleList.map((item) => {
           const done = state.done.has(item.id);
           const star = state.stars.has(item.id);
           const isNew = isNewItem(item);
@@ -1109,6 +1111,10 @@ export function renderHtml(payload) {
             '</article>'
           );
         }).join('');
+        const moreHtml = list.length > state.pageSize
+          ? '<button class="sheet-item" data-action="load-more" style="width:100%;justify-content:center;padding:16px;color:var(--blue);border-top:1px solid var(--divider);">더 보기 (' + visibleList.length + ' / ' + list.length + ')</button>'
+          : '';
+        container.innerHTML = rowsHtml + moreHtml;
       }
 
       // Tabs
@@ -1117,6 +1123,7 @@ export function renderHtml(payload) {
         if (!btn) return;
         state.tab = btn.dataset.tab;
         state.chip = 'all';
+        state.pageSize = 40;
         document.querySelectorAll('.tab-item').forEach((b) => b.classList.toggle('active', b === btn));
         renderChips();
         renderHero();
@@ -1158,6 +1165,11 @@ export function renderHtml(payload) {
         const action = btn.dataset.action;
         const id = btn.dataset.id;
 
+        if (action === 'load-more') {
+          state.pageSize += 40;
+          renderFeed();
+          return;
+        }
         if (action === 'copy-ans') {
           const ans = btn.dataset.ans || '';
           navigator.clipboard?.writeText(ans).then(() => showToast('정답 "' + ans + '" 복사했어요')).catch(() => showToast('정답: ' + ans));

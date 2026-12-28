@@ -21,7 +21,6 @@ function parsePpomppuRss(xml, source) {
     const pubDateRaw = stripHtml(extractTag(block, 'pubDate'));
     const hitsRaw = stripHtml(extractTag(block, 'hits'));
 
-    // <hits> [comments|views|likes|dislikes]
     let comments = 0;
     let views = 0;
     let likes = 0;
@@ -43,7 +42,7 @@ function parsePpomppuRss(xml, source) {
       snippet: description,
       author,
       thumbnail: '',
-      boardCategory: '',
+      boardCategory: source.defaultBoardCategory || '',
       publishedAt: parseDateSafe(pubDateRaw),
       comments,
       likes,
@@ -67,7 +66,7 @@ function parseRuliwebRss(xml, source) {
     const imgMatch = descRaw.match(/<img[^>]+src=["']([^"']+)["']/i);
     const thumbnail = imgMatch ? normalizeUrl(imgMatch[1]) : '';
     const snippet = stripHtml(descRaw).slice(0, 160);
-    const boardCategory = stripHtml(extractTag(block, 'category'));
+    const boardCategory = stripHtml(extractTag(block, 'category')) || source.defaultBoardCategory || '';
     const author = stripHtml(extractTag(block, 'author'));
     const pubDateRaw = stripHtml(extractTag(block, 'pubDate'));
 
@@ -92,16 +91,93 @@ function parseRuliwebRss(xml, source) {
   return items;
 }
 
+function parseGoogleNewsRss(xml, source) {
+  const items = [];
+  const itemMatches = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
+
+  for (const block of itemMatches.slice(0, source.limit || 25)) {
+    const rawTitle = stripHtml(extractTag(block, 'title'));
+    const rawLink = stripHtml(extractTag(block, 'link'));
+    if (!rawTitle || !rawLink) continue;
+
+    // Strip trailing " - 언론사명" cleanly
+    const parts = rawTitle.split(/\s+-\s+/);
+    const press = parts.length > 1 ? parts.pop() : '';
+    const title = parts.join(' - ').trim() || rawTitle;
+
+    const url = normalizeUrl(rawLink);
+    const snippet = press ? `출처: ${press}` : '';
+    const pubDateRaw = stripHtml(extractTag(block, 'pubDate'));
+
+    items.push({
+      id: `${source.id}:${url.slice(-36)}`,
+      sourceId: source.id,
+      sourceName: source.name,
+      sourceShort: source.shortName,
+      sourceColor: source.color,
+      title,
+      url,
+      snippet,
+      author: press,
+      thumbnail: '',
+      boardCategory: source.defaultBoardCategory || '',
+      publishedAt: parseDateSafe(pubDateRaw),
+      comments: 0,
+      likes: 0,
+      views: 0,
+    });
+  }
+  return items;
+}
+
+function parseEpicFreeJson(rawJson, source) {
+  const items = [];
+  const data = JSON.parse(rawJson);
+  const elements = data?.data?.Catalog?.searchStore?.elements || [];
+
+  for (const el of elements) {
+    const discountPrice = el?.price?.totalPrice?.discountPrice;
+    const origPrice = el?.price?.totalPrice?.originalPrice || 0;
+    const isCurrentFree = discountPrice === 0 && (origPrice > 0 || /mystery|free/i.test(el.title || '') === false);
+    if (!isCurrentFree) continue;
+    if (/mystery game/i.test(el.title || '')) continue;
+
+    const slug = el.productSlug || el.catalogNs?.mappings?.[0]?.pageSlug || el.urlSlug || '';
+    const url = slug ? `https://store.epicgames.com/ko/p/${slug.replace(/\/home$/, '')}` : 'https://store.epicgames.com/ko/free-games';
+    const thumb = (el.keyImages || []).find((k) => k.type === 'Thumbnail' || k.type === 'OfferImageWide')?.url || '';
+
+    items.push({
+      id: `epic-free:${el.id || slug}`,
+      sourceId: source.id,
+      sourceName: source.name,
+      sourceShort: source.shortName,
+      sourceColor: source.color,
+      title: `[에픽게임즈] ${el.title} (무료 배포)`,
+      url,
+      entryUrl: url,
+      entryCta: '🛒 에픽 무료받기',
+      formType: 'shop',
+      entryChecked: true,
+      snippet: (el.description || '').slice(0, 140),
+      author: 'Epic Games',
+      thumbnail: thumb,
+      boardCategory: '게임',
+      publishedAt: el.effectiveDate || new Date().toISOString(),
+      comments: 0,
+      likes: 5,
+      views: 0,
+    });
+  }
+  return items;
+}
+
 function parseClienHtml(html, source) {
   const items = [];
   const chunks = html.split(/<div class="list_item\s+/i).slice(1);
 
   for (const chunk of chunks) {
     if (items.length >= (source.limit || 30)) break;
-    // Skip notices / ads
-    if (/^notice\b/i.test(chunk) || /data-role="list-row"/i.test(chunk) === false && !chunk.includes('jirum')) {
-      if (/^notice\b/i.test(chunk)) continue;
-    }
+    if (/^notice\b/i.test(chunk)) continue;
 
     const subjMatch = chunk.match(
       /<span class="list_subject"[^>]*>[\s\S]*?<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i
@@ -111,14 +187,11 @@ function parseClienHtml(html, source) {
     const href = subjMatch[1];
     if (!href.includes('/service/board/jirum/')) continue;
 
-    // Prefer title attribute if anchor text is truncated
     const titleAttrMatch = chunk.match(/<span class="list_subject"[^>]*title="([^"]+)"/i);
     const title = stripHtml(titleAttrMatch ? titleAttrMatch[1] : subjMatch[2]);
     if (!title) continue;
 
-    // Skip sold-out / ended posts marked by Clien
     const isEnded = /icon_soldout|품절|종료됨/i.test(chunk.slice(0, 900));
-
     const url = href.startsWith('http') ? href : `https://www.clien.net${href.split('?')[0]}`;
     const catMatch = chunk.match(/<span class="icon_keyword[^"]*">([\s\S]*?)<\/span>/i);
     const boardCategory = catMatch ? stripHtml(catMatch[1]) : '';
@@ -180,7 +253,11 @@ function parseDealbadaHtml(html, source) {
     const anchorInner = aMatch[2];
     const cmtMatch = anchorInner.match(/<span class="cnt_cmt">(\d+)<\/span>/i);
     const comments = cmtMatch ? Number(cmtMatch[1]) || 0 : 0;
-    const title = stripHtml(anchorInner.replace(/<span class="sound_only">[\s\S]*?<\/span>/gi, '').replace(/<span class="cnt_cmt">[\s\S]*?<\/span>/gi, ''));
+    const title = stripHtml(
+      anchorInner
+        .replace(/<span class="sound_only">[\s\S]*?<\/span>/gi, '')
+        .replace(/<span class="cnt_cmt">[\s\S]*?<\/span>/gi, '')
+    );
     if (!title) continue;
 
     const catMatch = row.match(/<a[^>]+class="bo_cate_link"[^>]*>([\s\S]*?)<\/a>/i);
@@ -221,18 +298,163 @@ function parseDealbadaHtml(html, source) {
   return items;
 }
 
-export async function fetchSourceItems(source) {
-  const text = await fetchWithRetry(source.url, { encoding: source.encoding || 'utf-8' });
+function parseCoolenjoyHtml(html, source) {
+  const items = [];
+  const rows = html.split(/<li class="d-md-table-row/i).slice(1);
+
+  for (const row of rows) {
+    if (items.length >= (source.limit || 30)) break;
+    if (/bg-light|공지/.test(row.slice(0, 260))) continue;
+
+    const aMatch = row.match(/<a\s+href="(https:\/\/coolenjoy\.net\/bbs\/jirum\/\d+)"[^>]*class="na-subject"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!aMatch) continue;
+
+    const url = aMatch[1];
+    const title = stripHtml(aMatch[2]);
+    if (!title) continue;
+
+    const catMatch = row.match(/<div id="abcd">([\s\S]*?)<\/div>/i);
+    const boardCategory = catMatch ? stripHtml(catMatch[1]) : 'PC/IT';
+
+    const cmtMatch = row.match(/view_comment_f\.php[^>]+>(\d+)<\/a>/i);
+    const comments = cmtMatch ? Number(cmtMatch[1]) || 0 : 0;
+
+    const priceMatch = row.match(/<span class="sr-only">가격<\/span>[\s\S]*?<font[^>]*>([\s\S]*?)<\/font>/i);
+    const priceSnippet = priceMatch ? stripHtml(priceMatch[1]) : '';
+
+    const dateMatch = row.match(/<span class="sr-only">등록일<\/span>\s*([\d:.\-]+)/i);
+    const publishedAt = parseDateSafe(dateMatch ? dateMatch[1].replace(/\./g, '-') : '');
+
+    const likeMatch = row.match(/<span class="sr-only">추천<\/span>\s*(\d+)/i);
+    const likes = likeMatch ? Number(likeMatch[1]) || 0 : 0;
+
+    const isEnded = /line-through|종료|품절/i.test(row.slice(0, 900));
+
+    items.push({
+      id: makeStableId(source.id, url),
+      sourceId: source.id,
+      sourceName: source.name,
+      sourceShort: source.shortName,
+      sourceColor: source.color,
+      title: priceSnippet && !title.includes(priceSnippet) ? `${title} (${priceSnippet})` : title,
+      url,
+      snippet: '',
+      author: '',
+      thumbnail: '',
+      boardCategory,
+      publishedAt,
+      comments,
+      likes,
+      views: 0,
+      isEnded,
+    });
+  }
+
+  return items;
+}
+
+function parseFmkoreaHtml(html, source) {
+  const items = [];
+  const blocks = html.split(/<li class="li\s+/i).slice(1);
+
+  for (const block of blocks) {
+    if (items.length >= (source.limit || 25)) break;
+
+    const aMatch = block.match(/<a\s+href="(\/\d+)"[^>]*class="[^"]*hotdeal_var8[^"]*"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!aMatch) continue;
+
+    const url = `https://www.fmkorea.com${aMatch[1]}`;
+    const rawTitle = stripHtml(aMatch[2]);
+    if (!rawTitle) continue;
+
+    const shopMatch = block.match(/쇼핑몰:\s*<a[^>]*>([\s\S]*?)<\/a>/i);
+    const priceMatch = block.match(/가격:\s*<a[^>]*>([\s\S]*?)<\/a>/i);
+    const shipMatch = block.match(/배송:\s*<a[^>]*>([\s\S]*?)<\/a>/i);
+    const shop = shopMatch ? stripHtml(shopMatch[1]) : '';
+    const price = priceMatch ? stripHtml(priceMatch[1]) : '';
+    const ship = shipMatch ? stripHtml(shipMatch[1]) : '';
+
+    let title = rawTitle;
+    if (shop && !title.includes(shop)) title = `[${shop}] ${title}`;
+    if (price && !title.includes(price)) title = `${title} (${price}${ship ? '/' + ship : ''})`;
+
+    const catMatch = block.match(/<span class="category">[\s\S]*?<a[^>]*>([\s\S]*?)<\/a>/i);
+    const boardCategory = catMatch ? stripHtml(catMatch[1]) : '';
+
+    const thumbMatch = block.match(/data-original="([^"]+)"/i);
+    const thumbnail = thumbMatch ? normalizeUrl(thumbMatch[1]) : '';
+
+    const dateMatch = block.match(/<span class="regdate">\s*([\d:.\-]+)/i);
+    const publishedAt = parseDateSafe(dateMatch ? dateMatch[1].replace(/\./g, '-') : '');
+
+    const cmtMatch = block.match(/<span class="comment_count">\[(\d+)\]<\/span>/i);
+    const comments = cmtMatch ? Number(cmtMatch[1]) || 0 : 0;
+
+    const likeMatch = block.match(/<span class="count">(\d+)<\/span>/i);
+    const likes = likeMatch ? Number(likeMatch[1]) || 0 : 0;
+
+    const isEnded = /hotdeal_var8Y|종료|품절/i.test(block.slice(0, 700));
+
+    items.push({
+      id: makeStableId(source.id, url),
+      sourceId: source.id,
+      sourceName: source.name,
+      sourceShort: source.shortName,
+      sourceColor: source.color,
+      title,
+      url,
+      snippet: '',
+      author: '',
+      thumbnail,
+      boardCategory,
+      publishedAt,
+      comments,
+      likes,
+      views: 0,
+      isEnded,
+    });
+  }
+
+  return items;
+}
+
+function parseByType(text, source) {
   switch (source.type) {
     case 'ppomppu-rss':
       return parsePpomppuRss(text, source);
     case 'ruliweb-rss':
       return parseRuliwebRss(text, source);
+    case 'google-news-rss':
+      return parseGoogleNewsRss(text, source);
+    case 'epic-free-json':
+      return parseEpicFreeJson(text, source);
     case 'clien-html':
       return parseClienHtml(text, source);
     case 'dealbada-html':
       return parseDealbadaHtml(text, source);
+    case 'coolenjoy-html':
+      return parseCoolenjoyHtml(text, source);
+    case 'fmkorea-html':
+      return parseFmkoreaHtml(text, source);
     default:
       throw new Error(`Unsupported source type: ${source.type}`);
   }
+}
+
+export async function fetchSourceItems(source) {
+  const urls = Array.isArray(source.urls) && source.urls.length ? source.urls : [source.url];
+  const all = [];
+  const seen = new Set();
+
+  for (const url of urls) {
+    const text = await fetchWithRetry(url, { encoding: source.encoding || 'utf-8', timeoutMs: 11000, retries: 1 });
+    const parsed = parseByType(text, source);
+    for (const item of parsed) {
+      if (!seen.has(item.id)) {
+        seen.add(item.id);
+        all.push(item);
+      }
+    }
+  }
+  return all;
 }

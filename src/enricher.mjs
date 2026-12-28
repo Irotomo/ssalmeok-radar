@@ -1,7 +1,7 @@
 import { decodeEntities, fetchWithRetry, normalizeUrl } from './utils.mjs';
 
 const IGNORED_HOST_RE =
-  /(?:^|\.)(?:ppomppu\.co\.kr|clien\.net|ruliweb\.com|dealbada\.com|w3\.org|googlesyndication\.com|doubleclick\.net|googletagmanager\.com|google-analytics\.com|kakao\.com\/sdk|facebook\.com\/tr|schema\.org|imgur\.com|giphy\.com|youtube\.com\/iframe_api|googleapis\.com|gstatic\.com)$/i;
+  /(?:^|\.)(?:ppomppu\.co\.kr|clien\.net|ruliweb\.com|dealbada\.com|coolenjoy\.net|coolenjoy\.co\.kr|fmkorea\.com|w3\.org|googlesyndication\.com|doubleclick\.net|googletagmanager\.com|google-analytics\.com|kakao\.com\/sdk|facebook\.com\/tr|schema\.org|imgur\.com|giphy\.com|youtube\.com\/iframe_api|googleapis\.com|gstatic\.com)$/i;
 
 const ASSET_EXT_RE = /\.(?:jpg|jpeg|png|gif|webp|svg|ico|css|js|woff2?|ttf|mp4|webm)(?:\?|$)/i;
 
@@ -105,6 +105,14 @@ function extractUrlsFromDealbadaHtml(html) {
   return extractUrlsFromText(sections.join('\n'));
 }
 
+function extractUrlsFromCoolenjoyHtml(html) {
+  const sections = [
+    ...(html.match(/<section id="bo_v_link"[\s\S]*?<\/section>/gi) || []),
+    ...(html.match(/<div id="bo_v_con"[\s\S]*?<\/div>/gi) || []),
+  ];
+  return extractUrlsFromText(sections.join('\n'));
+}
+
 async function extractEntryLinkForItem(item) {
   const preferShop = Boolean(item.isHotTechDeal && !item.isGifticon);
   let urls = [];
@@ -118,9 +126,12 @@ async function extractEntryLinkForItem(item) {
   } else if (item.sourceId === 'ruliweb-hotdeal') {
     const html = await fetchWithRetry(item.url, { encoding: 'utf-8', timeoutMs: 8000, retries: 1 });
     urls = extractUrlsFromRuliwebHtml(html);
-  } else if (item.sourceId === 'dealbada-domestic') {
+  } else if (item.sourceId.startsWith('dealbada-')) {
     const html = await fetchWithRetry(item.url, { encoding: 'utf-8', timeoutMs: 8000, retries: 1 });
     urls = extractUrlsFromDealbadaHtml(html);
+  } else if (item.sourceId === 'coolenjoy-jirum') {
+    const html = await fetchWithRetry(item.url, { encoding: 'utf-8', timeoutMs: 8000, retries: 1 });
+    urls = extractUrlsFromCoolenjoyHtml(html);
   }
 
   if (!urls.length) return null;
