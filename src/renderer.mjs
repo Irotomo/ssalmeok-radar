@@ -17,7 +17,9 @@ export function renderHtml(payload) {
 <html lang="ko" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>쌀먹 레이더</title>
   <meta name="description" content="IT·전자 초특가와 기프티콘·무료 혜택을 한눈에 모아보는 실시간 피드" />
   <meta name="theme-color" content="#f2f4f6" />
@@ -29,9 +31,9 @@ export function renderHtml(payload) {
       --bg: #f2f4f6;
       --surface: #ffffff;
       --surface-sub: #f9fafb;
-      --surface-press: #f2f4f6;
+      --surface-press: #eef1f5;
       --divider: #f2f4f6;
-      --border: rgba(0, 27, 55, 0.06);
+      --border: rgba(0, 27, 55, 0.07);
       --text-1: #191f28;
       --text-2: #4e5968;
       --text-3: #8b95a1;
@@ -42,19 +44,26 @@ export function renderHtml(payload) {
       --red-soft: #ffeeee;
       --green: #00a86b;
       --green-soft: #e6f7f0;
+      --purple: #7c3aed;
+      --purple-soft: #f3e8ff;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
       --chip-bg: #f2f4f6;
       --chip-active-bg: #191f28;
       --chip-active-text: #ffffff;
-      --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.12);
+      --card-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
+      --shadow-sheet: 0 -10px 36px rgba(0, 0, 0, 0.14);
+      --nav-bg: rgba(255, 255, 255, 0.92);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     html[data-theme="dark"] {
       --bg: #101012;
       --surface: #17171c;
-      --surface-sub: #202027;
-      --surface-press: #272730;
-      --divider: #23232b;
-      --border: rgba(255, 255, 255, 0.06);
+      --surface-sub: #1e1e25;
+      --surface-press: #26262f;
+      --divider: #22222a;
+      --border: rgba(255, 255, 255, 0.07);
       --text-1: #f2f4f6;
       --text-2: #b0b8c1;
       --text-3: #78828e;
@@ -62,16 +71,24 @@ export function renderHtml(payload) {
       --blue-hover: #3182f6;
       --blue-soft: rgba(69, 147, 252, 0.16);
       --red: #ff6b76;
-      --red-soft: rgba(255, 107, 118, 0.15);
+      --red-soft: rgba(255, 107, 118, 0.16);
       --green: #20c997;
-      --green-soft: rgba(32, 201, 151, 0.15);
-      --chip-bg: #202027;
+      --green-soft: rgba(32, 201, 151, 0.16);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --chip-bg: #22222a;
       --chip-active-bg: #f2f4f6;
       --chip-active-text: #101012;
-      --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.5);
+      --card-shadow: 0 2px 14px rgba(0, 0, 0, 0.28);
+      --shadow-sheet: 0 -10px 36px rgba(0, 0, 0, 0.55);
+      --nav-bg: rgba(23, 23, 28, 0.92);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html { scroll-behavior: smooth; }
 
     body {
       font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -80,16 +97,17 @@ export function renderHtml(payload) {
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
       font-feature-settings: "tnum";
-      padding-bottom: 84px;
+      padding-bottom: 68px;
+      overscroll-behavior-y: none;
     }
 
     a { color: inherit; text-decoration: none; }
     button { font-family: inherit; }
 
     .wrap {
-      max-width: 660px;
+      max-width: 740px;
       margin: 0 auto;
-      padding: 0 16px;
+      padding: 0 18px;
     }
 
     /* Sticky Minimal Header */
@@ -98,8 +116,9 @@ export function renderHtml(payload) {
       top: 0;
       z-index: 30;
       background: color-mix(in srgb, var(--bg) 88%, transparent);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding-top: env(safe-area-inset-top, 0px);
     }
 
     .header-row {
@@ -112,7 +131,7 @@ export function renderHtml(payload) {
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       font-size: 20px;
       font-weight: 800;
       letter-spacing: -0.03em;
@@ -124,12 +143,18 @@ export function renderHtml(payload) {
       border-radius: 50%;
       background: var(--blue);
       box-shadow: 0 0 0 4px var(--blue-soft);
+      animation: livePulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes livePulse {
+      0%, 100% { box-shadow: 0 0 0 3px var(--blue-soft); }
+      50% { box-shadow: 0 0 0 6px var(--blue-soft); }
     }
 
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 2px;
     }
 
     .circle-btn {
@@ -147,7 +172,7 @@ export function renderHtml(payload) {
     }
 
     .circle-btn:hover { background: var(--surface); }
-    .circle-btn:active { transform: scale(0.92); }
+    .circle-btn:active { transform: scale(0.9); }
     .circle-btn.is-on { color: var(--blue); background: var(--blue-soft); }
 
     /* Expandable Search Bar */
@@ -156,12 +181,23 @@ export function renderHtml(payload) {
       padding: 0 0 12px;
     }
 
-    .search-drawer.open { display: block; }
+    .search-drawer.open { display: block; animation: fadeIn 0.16s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
 
     .search-input {
       width: 100%;
       height: 44px;
-      padding: 0 16px;
+      padding: 0 40px 0 16px;
       border-radius: 14px;
       border: none;
       background: var(--surface);
@@ -169,16 +205,33 @@ export function renderHtml(payload) {
       font-size: 15px;
       font-weight: 500;
       outline: none;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      box-shadow: var(--card-shadow);
     }
 
     .search-input::placeholder { color: var(--text-3); }
     .search-input:focus { box-shadow: 0 0 0 2px var(--blue); }
 
-    /* Toss Underline Tabs */
+    .search-clear {
+      position: absolute;
+      right: 10px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: var(--chip-bg);
+      color: var(--text-3);
+      font-size: 12px;
+      display: none;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .search-clear.show { display: grid; }
+
+    /* Desktop Underline Tabs (Auto-hidden on mobile where Bottom Nav takes over) */
     .tab-bar {
       display: flex;
-      gap: 20px;
+      gap: 22px;
       border-bottom: 1px solid var(--border);
       overflow-x: auto;
       scrollbar-width: none;
@@ -202,8 +255,8 @@ export function renderHtml(payload) {
     .tab-item .num {
       font-size: 13px;
       font-weight: 600;
-      margin-left: 3px;
-      opacity: 0.75;
+      margin-left: 4px;
+      opacity: 0.72;
     }
 
     .tab-item.active { color: var(--text-1); }
@@ -223,7 +276,7 @@ export function renderHtml(payload) {
     .update-pill {
       display: none;
       margin: 14px 0 0;
-      padding: 12px 16px;
+      padding: 13px 18px;
       border-radius: 16px;
       background: var(--blue);
       color: #fff;
@@ -240,19 +293,20 @@ export function renderHtml(payload) {
     /* Hero Summary Card (Toss Benefit Style) */
     .hero-card {
       margin-top: 16px;
-      padding: 20px;
+      padding: 20px 22px;
       border-radius: 24px;
       background: var(--surface);
+      box-shadow: var(--card-shadow);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 16px;
     }
 
     .hero-left { min-width: 0; }
 
     .hero-eyebrow {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--text-3);
       margin-bottom: 4px;
@@ -286,7 +340,7 @@ export function renderHtml(payload) {
     }
 
     .hero-cta:hover { background: var(--blue-hover); }
-    .hero-cta:active { transform: scale(0.96); }
+    .hero-cta:active { transform: scale(0.95); }
 
     .hero-cta.soft {
       background: var(--blue-soft);
@@ -298,7 +352,7 @@ export function renderHtml(payload) {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       margin: 14px 0 12px;
     }
 
@@ -308,6 +362,7 @@ export function renderHtml(payload) {
       overflow-x: auto;
       scrollbar-width: none;
       flex: 1;
+      padding: 2px 0;
     }
     .chips::-webkit-scrollbar { display: none; }
 
@@ -322,10 +377,11 @@ export function renderHtml(payload) {
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
       transition: all 0.14s;
     }
 
-    .chip:active { transform: scale(0.95); }
+    .chip:active { transform: scale(0.94); }
 
     .chip.active {
       background: var(--chip-active-bg);
@@ -335,17 +391,17 @@ export function renderHtml(payload) {
     .sort-btn {
       flex-shrink: 0;
       height: 34px;
-      padding: 0 10px;
+      padding: 0 8px 0 10px;
       border-radius: 10px;
       border: none;
       background: transparent;
       color: var(--text-2);
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
     }
 
     .sort-btn:hover { color: var(--text-1); }
@@ -354,6 +410,7 @@ export function renderHtml(payload) {
     .feed-card {
       background: var(--surface);
       border-radius: 24px;
+      box-shadow: var(--card-shadow);
       overflow: hidden;
     }
 
@@ -363,7 +420,7 @@ export function renderHtml(payload) {
       gap: 14px;
       padding: 18px 20px;
       position: relative;
-      transition: background 0.14s;
+      transition: background 0.14s, transform 0.12s;
     }
 
     .feed-row + .feed-row::before {
@@ -380,7 +437,7 @@ export function renderHtml(payload) {
     .feed-row.is-done { opacity: 0.42; }
     .feed-row.is-ended { opacity: 0.45; }
 
-    /* Avatar / Thumbnail */
+    /* Pastel Category Icon / Thumbnail Box */
     .thumb-box {
       width: 48px;
       height: 48px;
@@ -393,6 +450,12 @@ export function renderHtml(payload) {
       font-size: 22px;
       margin-top: 2px;
     }
+
+    .thumb-box.tone-tech { background: var(--blue-soft); }
+    .thumb-box.tone-gift { background: var(--purple-soft); }
+    .thumb-box.tone-free { background: var(--green-soft); }
+    .thumb-box.tone-quiz { background: var(--amber-soft); }
+    .thumb-box.tone-game { background: var(--chip-bg); }
 
     .thumb-box img {
       width: 100%;
@@ -408,7 +471,7 @@ export function renderHtml(payload) {
     }
 
     .row-meta {
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 500;
       color: var(--text-3);
       display: flex;
@@ -424,7 +487,10 @@ export function renderHtml(payload) {
     }
 
     .row-title {
-      display: block;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
       font-size: 15.5px;
       font-weight: 600;
       color: var(--text-1);
@@ -438,12 +504,12 @@ export function renderHtml(payload) {
       margin-top: 6px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
     }
 
     .price-strong {
-      font-size: 15px;
+      font-size: 15.5px;
       font-weight: 800;
       color: var(--text-1);
       letter-spacing: -0.02em;
@@ -452,7 +518,7 @@ export function renderHtml(payload) {
     .reason-pill {
       display: inline-flex;
       align-items: center;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       padding: 2px 8px;
       border-radius: 6px;
@@ -460,20 +526,9 @@ export function renderHtml(payload) {
       color: var(--red);
     }
 
-    .reason-pill.blue {
-      background: var(--blue-soft);
-      color: var(--blue);
-    }
-
-    .reason-pill.green {
-      background: var(--green-soft);
-      color: var(--green);
-    }
-
-    .reason-pill.neutral {
-      background: var(--chip-bg);
-      color: var(--text-2);
-    }
+    .reason-pill.blue { background: var(--blue-soft); color: var(--blue); }
+    .reason-pill.green { background: var(--green-soft); color: var(--green); }
+    .reason-pill.neutral { background: var(--chip-bg); color: var(--text-2); }
 
     .answer-chip {
       margin-top: 8px;
@@ -491,13 +546,13 @@ export function renderHtml(payload) {
       transition: transform 0.12s;
     }
 
-    .answer-chip:active { transform: scale(0.96); }
+    .answer-chip:active { transform: scale(0.95); }
 
     .row-sub-actions {
       margin-top: 8px;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
       font-size: 12px;
       color: var(--text-3);
     }
@@ -542,7 +597,7 @@ export function renderHtml(payload) {
     }
 
     .toss-cta:hover { background: var(--surface-press); color: var(--text-1); }
-    .toss-cta:active { transform: scale(0.95); }
+    .toss-cta:active { transform: scale(0.94); }
 
     .toss-cta.primary {
       background: var(--blue-soft);
@@ -563,6 +618,106 @@ export function renderHtml(payload) {
     .empty-box .em { font-size: 36px; margin-bottom: 10px; }
     .empty-box .t1 { font-size: 16px; font-weight: 700; color: var(--text-2); margin-bottom: 4px; }
     .empty-box .t2 { font-size: 13.5px; }
+
+    /* Scroll to top FAB */
+    .top-fab {
+      position: fixed;
+      right: 18px;
+      bottom: 24px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-1);
+      font-size: 18px;
+      font-weight: 800;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(12px);
+      transition: all 0.2s;
+      z-index: 35;
+    }
+
+    .top-fab.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .top-fab:active { transform: scale(0.92); }
+
+    /* Mobile Native Bottom Navigation Bar (Auto-shown <= 640px) */
+    .mobile-nav {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      background: var(--nav-bg);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-top: 1px solid var(--border);
+      padding: 6px 6px calc(6px + var(--safe-bottom));
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    .mnav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px 2px;
+      border-radius: 12px;
+      cursor: pointer;
+      position: relative;
+      transition: color 0.14s, transform 0.1s;
+    }
+
+    .mnav-btn:active { transform: scale(0.92); }
+    .mnav-btn.active { color: var(--blue); }
+
+    .mnav-ico {
+      font-size: 20px;
+      line-height: 1.1;
+      position: relative;
+    }
+
+    .mnav-badge {
+      position: absolute;
+      top: -4px;
+      right: -12px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--chip-bg);
+      color: var(--text-2);
+      font-size: 9.5px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+
+    .mnav-btn.active .mnav-badge {
+      background: var(--blue);
+      color: #fff;
+    }
+
+    .mnav-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
 
     /* Footer caption */
     .foot {
@@ -587,14 +742,15 @@ export function renderHtml(payload) {
       cursor: pointer;
     }
 
-    /* Toss Bottom Sheet Modal */
+    /* Responsive Sheet / Modal (Desktop center modal, Mobile bottom sheet) */
     .sheet-backdrop {
       position: fixed;
       inset: 0;
       background: rgba(0, 0, 0, 0.45);
       display: none;
-      align-items: flex-end;
+      align-items: center;
       justify-content: center;
+      padding: 16px;
       z-index: 60;
     }
 
@@ -602,25 +758,31 @@ export function renderHtml(payload) {
 
     .sheet {
       width: 100%;
-      max-width: 520px;
+      max-width: 460px;
       background: var(--surface);
-      border-radius: 26px 26px 0 0;
-      padding: 12px 20px 28px;
+      border-radius: 24px;
+      padding: 18px 20px 24px;
       box-shadow: var(--shadow-sheet);
-      animation: slideUp 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      animation: popIn 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.96) translateY(8px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
     }
 
     @keyframes slideUp {
-      from { transform: translateY(40px); opacity: 0; }
+      from { transform: translateY(48px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
     }
 
     .sheet-handle {
+      display: none;
       width: 38px;
       height: 4px;
       border-radius: 999px;
       background: var(--border);
-      margin: 0 auto 16px;
+      margin: 0 auto 14px;
     }
 
     .sheet-title {
@@ -686,16 +848,16 @@ export function renderHtml(payload) {
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
     }
 
-    .sheet-pane { display: none; flex-direction: column; gap: 12px; max-height: 60vh; overflow-y: auto; }
+    .sheet-pane { display: none; flex-direction: column; gap: 12px; max-height: 58vh; overflow-y: auto; }
     .sheet-pane.active { display: flex; }
 
-    .field-group { display: flex; flex-direction: column; gap: 5px; }
+    .field-group { display: flex; flex-direction: column; gap: 6px; }
     .field-label { font-size: 12.5px; font-weight: 700; color: var(--text-2); }
     .field-help { font-size: 11.5px; color: var(--text-3); line-height: 1.45; }
 
     .toss-input {
       width: 100%;
-      height: 40px;
+      height: 42px;
       padding: 0 12px;
       border-radius: 12px;
       border: 1px solid var(--border);
@@ -709,7 +871,7 @@ export function renderHtml(payload) {
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn-full {
       flex: 1;
-      height: 40px;
+      height: 42px;
       padding: 0 14px;
       border-radius: 12px;
       border: none;
@@ -723,6 +885,7 @@ export function renderHtml(payload) {
       justify-content: center;
       gap: 6px;
     }
+    .btn-full:active { transform: scale(0.97); }
     .btn-full.soft { background: var(--blue-soft); color: var(--blue); }
     .btn-full.gray { background: var(--chip-bg); color: var(--text-2); }
 
@@ -761,7 +924,7 @@ export function renderHtml(payload) {
       color: #ffffff;
       padding: 12px 18px;
       border-radius: 999px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       opacity: 0;
       pointer-events: none;
@@ -769,6 +932,9 @@ export function renderHtml(payload) {
       z-index: 80;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
       white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     html[data-theme="dark"] .toast {
@@ -781,12 +947,84 @@ export function renderHtml(payload) {
       transform: translateX(-50%) translateY(0);
     }
 
-    @media (max-width: 520px) {
-      .hero-card { flex-direction: column; align-items: stretch; }
-      .hero-cta { width: 100%; }
-      .feed-row { padding: 16px; gap: 12px; }
-      .thumb-box { width: 44px; height: 44px; border-radius: 14px; }
-      .row-title { font-size: 15px; }
+    /* ============================================================
+       MOBILE AUTOMATIC NATIVE APP LAYOUT (<= 640px)
+       ============================================================ */
+    @media (max-width: 640px) {
+      body {
+        padding-bottom: calc(92px + var(--safe-bottom));
+      }
+
+      .wrap { padding: 0 14px; }
+
+      .header-row { height: 52px; }
+      .brand { font-size: 18.5px; }
+
+      /* Hide top tab bar on mobile; bottom native nav bar takes over */
+      .tab-bar { display: none; }
+      .mobile-nav { display: grid; }
+
+      .hero-card {
+        margin-top: 10px;
+        padding: 18px;
+        border-radius: 22px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      .hero-headline { font-size: 18.5px; }
+      .hero-cta { width: 100%; height: 44px; border-radius: 14px; font-size: 14.5px; }
+
+      .filter-row { margin: 12px 0 10px; }
+
+      .feed-card { border-radius: 22px; }
+
+      .feed-row {
+        padding: 15px 14px;
+        gap: 11px;
+      }
+
+      .feed-row + .feed-row::before { left: 14px; right: 14px; }
+      .feed-row:active { background: var(--surface-press); }
+
+      .thumb-box { width: 44px; height: 44px; border-radius: 14px; font-size: 20px; }
+      .row-title { font-size: 14.5px; line-height: 1.38; }
+      .price-strong { font-size: 15px; }
+
+      .toss-cta {
+        height: 32px;
+        padding: 0 11px;
+        font-size: 12.5px;
+        border-radius: 9px;
+      }
+
+      /* Position FAB and Toast above Bottom Nav */
+      .top-fab {
+        right: 14px;
+        bottom: calc(76px + var(--safe-bottom));
+        width: 42px;
+        height: 42px;
+      }
+
+      .toast {
+        bottom: calc(78px + var(--safe-bottom));
+      }
+
+      /* Native Bottom Sheet on Mobile */
+      .sheet-backdrop {
+        align-items: flex-end;
+        padding: 0;
+      }
+
+      .sheet {
+        max-width: 100%;
+        border-radius: 26px 26px 0 0;
+        padding: 12px 18px calc(24px + var(--safe-bottom));
+        animation: slideUp 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      .sheet-handle { display: block; }
     }
   </style>
 </head>
@@ -799,7 +1037,7 @@ export function renderHtml(payload) {
           쌀먹 레이더
         </div>
         <div class="header-actions">
-          <button class="circle-btn" id="searchToggleBtn" title="검색" aria-label="검색">🔍</button>
+          <button class="circle-btn" id="searchToggleBtn" title="검색 (/)" aria-label="검색">🔍</button>
           <button class="circle-btn" id="notifyToggleBtn" title="새 딜 알림 켜기" aria-label="알림">🔔</button>
           <button class="circle-btn" id="settingsOpenBtn" title="키워드·자동입력·동기화 설정" aria-label="설정">⚙️</button>
           <button class="circle-btn" id="themeToggleBtn" title="다크/라이트 전환" aria-label="테마">🌓</button>
@@ -807,7 +1045,10 @@ export function renderHtml(payload) {
       </div>
 
       <div class="search-drawer" id="searchDrawer">
-        <input class="search-input" type="search" id="searchInput" placeholder="상품명, 브랜드, 기프티콘, 퀴즈 검색" />
+        <div class="search-wrap">
+          <input class="search-input" type="search" id="searchInput" placeholder="상품명, 브랜드, 기프티콘, 응모 방식 검색" />
+          <button class="search-clear" id="searchClearBtn" aria-label="검색어 지우기">✕</button>
+        </div>
       </div>
 
       <nav class="tab-bar" id="mainTabs">
@@ -828,7 +1069,7 @@ export function renderHtml(payload) {
 
     <section class="hero-card" id="heroCard">
       <div class="hero-left">
-        <div class="hero-eyebrow" id="heroEyebrow">9개 커뮤니티 실시간 감시 · ${updatedKst}</div>
+        <div class="hero-eyebrow" id="heroEyebrow">실시간 감시 · ${updatedKst}</div>
         <div class="hero-headline" id="heroHeadline">지금 <strong>0건</strong>의 혜택을 발견했어요</div>
       </div>
       <button class="hero-cta" id="heroCtaBtn">확인하기</button>
@@ -844,11 +1085,37 @@ export function renderHtml(payload) {
     <footer class="foot">
       <span>마지막 갱신 ${updatedKst}</span>
       <span>·</span>
-      <button id="sourceSheetBtn">수집 상태 보기</button>
+      <button id="sourceSheetBtn">수집 상태</button>
       <span>·</span>
-      <button id="sourceFilterBtn">사이트별 보기</button>
+      <button id="sourceFilterBtn">사이트 선택</button>
     </footer>
   </main>
+
+  <button class="top-fab" id="topFab" aria-label="맨 위로">↑</button>
+
+  <!-- Mobile Auto Bottom Tab Bar -->
+  <nav class="mobile-nav" id="mobileTabs" aria-label="모바일 하단 메뉴">
+    <button class="mnav-btn active" data-tab="tech">
+      <span class="mnav-ico">💻<span class="mnav-badge" id="mCntTech">0</span></span>
+      <span class="mnav-label">IT특가</span>
+    </button>
+    <button class="mnav-btn" data-tab="gifticon">
+      <span class="mnav-ico">☕<span class="mnav-badge" id="mCntGift">0</span></span>
+      <span class="mnav-label">기프티콘</span>
+    </button>
+    <button class="mnav-btn" data-tab="ssalmeok">
+      <span class="mnav-ico">🎁<span class="mnav-badge" id="mCntSsal">0</span></span>
+      <span class="mnav-label">쌀먹</span>
+    </button>
+    <button class="mnav-btn" data-tab="all">
+      <span class="mnav-ico">📋</span>
+      <span class="mnav-label">전체</span>
+    </button>
+    <button class="mnav-btn" data-tab="game">
+      <span class="mnav-ico">🎮<span class="mnav-badge" id="mCntGame">0</span></span>
+      <span class="mnav-label">게임</span>
+    </button>
+  </nav>
 
   <!-- Sort Bottom Sheet -->
   <div class="sheet-backdrop" id="sortSheet">
@@ -972,7 +1239,15 @@ export function renderHtml(payload) {
         mute: prefs.mute || [],
       };
 
-      // Import settings automatically when opened via #sync=<base64>
+      let toastTimer;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
       function applySyncCode(b64, silent = false) {
         try {
           const bin = atob(b64.replace(/-/g, '+').replace(/_/g, '/'));
@@ -1038,15 +1313,6 @@ export function renderHtml(payload) {
         localStorage.setItem(THEME_KEY, next);
       });
 
-      let toastTimer;
-      function showToast(msg) {
-        const el = document.getElementById('toast');
-        el.textContent = msg;
-        el.classList.add('show');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
-      }
-
       const esc = (s = '') =>
         String(s)
           .replace(/&/g, '&amp;')
@@ -1104,17 +1370,26 @@ export function renderHtml(payload) {
 
       function renderHero() {
         const items = DATA.items || [];
+        const totalTech = items.filter((i) => i.isHotTechDeal && !i.isGame).length;
+        const totalGift = items.filter((i) => i.isGifticon).length;
+        const totalSsal = items.filter((i) => i.isSsalmeok && !i.isGame).length;
+        const totalGame = items.filter((i) => i.isGame).length;
+
         const techCount = items.filter((i) => i.isHotTechDeal && !i.isGame && !state.done.has(i.id)).length;
         const giftCount = items.filter((i) => i.isGifticon && !state.done.has(i.id)).length;
         const ssalCount = items.filter((i) => i.isSsalmeok && !i.isGame && !state.done.has(i.id)).length;
-        const gameCount = items.filter((i) => i.isGame).length;
         const newCount = items.filter((i) => isNewItem(i) && !i.isGame).length;
 
-        document.getElementById('cntTech').textContent = items.filter((i) => i.isHotTechDeal && !i.isGame).length;
-        document.getElementById('cntGift').textContent = items.filter((i) => i.isGifticon).length;
-        document.getElementById('cntSsal').textContent = items.filter((i) => i.isSsalmeok && !i.isGame).length;
+        document.getElementById('cntTech').textContent = totalTech;
+        document.getElementById('cntGift').textContent = totalGift;
+        document.getElementById('cntSsal').textContent = totalSsal;
         document.getElementById('cntAll').textContent = items.length;
-        document.getElementById('cntGame').textContent = gameCount;
+        document.getElementById('cntGame').textContent = totalGame;
+
+        document.getElementById('mCntTech').textContent = totalTech;
+        document.getElementById('mCntGift').textContent = totalGift;
+        document.getElementById('mCntSsal').textContent = totalSsal;
+        document.getElementById('mCntGame').textContent = totalGame;
 
         const headline = document.getElementById('heroHeadline');
         const eyebrow = document.getElementById('heroEyebrow');
@@ -1142,16 +1417,17 @@ export function renderHtml(payload) {
         } else if (state.tab === 'ssalmeok') {
           eyebrow.textContent = '무료 · 퀴즈 · 포인트';
           headline.innerHTML = '바로 챙길 쌀먹 혜택 <strong>' + ssalCount + '건</strong>';
-          cta.textContent = '퀴즈만 보기';
+          cta.textContent = state.chip === 'quiz' ? '전체 혜택' : '퀴즈만 보기';
           cta.className = 'hero-cta soft';
           cta.onclick = () => {
             state.chip = state.chip === 'quiz' ? 'all' : 'quiz';
             renderChips();
+            renderHero();
             renderFeed();
           };
         } else if (state.tab === 'game') {
           eyebrow.textContent = '에픽 무료배포 · 스팀 · 콘솔';
-          headline.innerHTML = '🎮 게임 무료·할인 <strong>' + gameCount + '건</strong>';
+          headline.innerHTML = '🎮 게임 무료·할인 <strong>' + totalGame + '건</strong>';
           cta.textContent = state.chip === 'free' ? '전체 게임' : '무료만 보기';
           cta.className = 'hero-cta soft';
           cta.onclick = () => {
@@ -1257,12 +1533,21 @@ export function renderHtml(payload) {
           return { text: item.entryMethodLabel, cls: isForm ? 'green' : 'blue' };
         }
         if ((item.bargainReasons || []).length) {
-          const r = item.bargainReasons[0].replace(/^[^\s]+\s*/, '');
+          const r = item.bargainReasons[0].replace(/^[^\\s]+\\s*/, '');
           const cls = /무료|0원/.test(r) ? 'green' : /동시포착|반응|할인|역대가/.test(r) ? '' : 'blue';
           return { text: r, cls };
         }
         if (item.deadline) return { text: item.deadline, cls: 'neutral' };
         return null;
+      }
+
+      function pickToneClass(item) {
+        if (item.isGame) return 'tone-game';
+        if (item.isGifticon) return 'tone-gift';
+        if (item.isHotTechDeal || item.isTech) return 'tone-tech';
+        if (item.primaryCategory === 'free') return 'tone-free';
+        if (item.primaryCategory === 'quiz') return 'tone-quiz';
+        return '';
       }
 
       function renderFeed() {
@@ -1315,7 +1600,7 @@ export function renderHtml(payload) {
 
           return (
             '<article class="feed-row ' + (done ? 'is-done ' : '') + (item.isEnded ? 'is-ended' : '') + '">' +
-              '<a class="thumb-box" href="' + esc(directHref) + '" target="_blank" rel="noopener noreferrer">' + thumbInner + '</a>' +
+              '<a class="thumb-box ' + pickToneClass(item) + '" href="' + esc(directHref) + '" target="_blank" rel="noopener noreferrer">' + thumbInner + '</a>' +
               '<div class="row-content">' +
                 '<div class="row-meta">' +
                   (isNew ? '<span class="new-dot">NEW</span><span>·</span>' : '') +
@@ -1338,23 +1623,33 @@ export function renderHtml(payload) {
             '</article>'
           );
         }).join('');
+
         const moreHtml = list.length > state.pageSize
           ? '<button class="sheet-item" data-action="load-more" style="width:100%;justify-content:center;padding:16px;color:var(--blue);border-top:1px solid var(--divider);">더 보기 (' + visibleList.length + ' / ' + list.length + ')</button>'
           : '';
         container.innerHTML = rowsHtml + moreHtml;
       }
 
-      // Tabs
-      document.getElementById('mainTabs').addEventListener('click', (e) => {
-        const btn = e.target.closest('.tab-item');
-        if (!btn) return;
-        state.tab = btn.dataset.tab;
+      function switchTab(nextTab) {
+        state.tab = nextTab;
         state.chip = 'all';
         state.pageSize = 40;
-        document.querySelectorAll('.tab-item').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('#mainTabs .tab-item').forEach((b) => b.classList.toggle('active', b.dataset.tab === nextTab));
+        document.querySelectorAll('#mobileTabs .mnav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === nextTab));
         renderChips();
         renderHero();
         renderFeed();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      document.getElementById('mainTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.tab-item');
+        if (btn) switchTab(btn.dataset.tab);
+      });
+
+      document.getElementById('mobileTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.mnav-btn');
+        if (btn) switchTab(btn.dataset.tab);
       });
 
       // Chips
@@ -1367,23 +1662,53 @@ export function renderHtml(payload) {
         renderFeed();
       });
 
-      // Search drawer
+      // Search drawer & clear
       const searchDrawer = document.getElementById('searchDrawer');
       const searchInput = document.getElementById('searchInput');
+      const searchClear = document.getElementById('searchClearBtn');
+
       document.getElementById('searchToggleBtn').addEventListener('click', () => {
         const open = searchDrawer.classList.toggle('open');
         if (open) searchInput.focus();
         else if (state.search) {
           searchInput.value = '';
           state.search = '';
+          searchClear.classList.remove('show');
           renderFeed();
         }
       });
 
       searchInput.addEventListener('input', (e) => {
         state.search = e.target.value;
+        searchClear.classList.toggle('show', state.search.length > 0);
         renderFeed();
       });
+
+      searchClear.addEventListener('click', () => {
+        searchInput.value = '';
+        state.search = '';
+        searchClear.classList.remove('show');
+        searchInput.focus();
+        renderFeed();
+      });
+
+      // Keyboard shortcuts (Desktop power UX: / to search, ESC to close sheets)
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && document.activeElement?.tagName !== 'INPUT') {
+          e.preventDefault();
+          searchDrawer.classList.add('open');
+          searchInput.focus();
+        } else if (e.key === 'Escape') {
+          document.querySelectorAll('.sheet-backdrop.open').forEach((s) => s.classList.remove('open'));
+        }
+      });
+
+      // Scroll-to-top FAB
+      const topFab = document.getElementById('topFab');
+      window.addEventListener('scroll', () => {
+        topFab.classList.toggle('show', window.scrollY > 360);
+      }, { passive: true });
+      topFab.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
       // Feed item actions
       document.getElementById('feedList').addEventListener('click', (e) => {
@@ -1561,9 +1886,7 @@ export function renderHtml(payload) {
       const seenIds = new Set((DATA.items || []).map((i) => i.id));
       let notifyOn = localStorage.getItem(NOTIFY_KEY) === '1' && ('Notification' in window) && Notification.permission === 'granted';
 
-      function syncNotify() {
-        notifyBtn.classList.toggle('is-on', notifyOn);
-      }
+      function syncNotify() { notifyBtn.classList.toggle('is-on', notifyOn); }
       syncNotify();
 
       notifyBtn.addEventListener('click', async () => {
