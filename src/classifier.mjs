@@ -1,4 +1,4 @@
-// 쌀먹(기프티콘·응모/무료/포인트/앱테크/퀴즈/쿠폰) + IT·전자기기 초특가 자동 판별 엔진
+// 쌀먹(기프티콘·응모/무료/포인트/앱테크/퀴즈/쿠폰) + IT·전자기기 초특가 + 게임 분리 + 응모 방식 자동 판별 엔진
 
 const RULES = [
   {
@@ -57,17 +57,91 @@ const RULES = [
   },
 ];
 
-// IT·전자기기 판별 규칙 (카테고리 + 하드웨어/디지털/가전 키워드)
-const TECH_CATEGORY_RE = /(?:디지털|가전|컴퓨터|주변기기|PC|모바일|전자|하드웨어|게임|S\/W|휴대폰|태블릿|음향|카메라)/i;
+// 게임 판별 규칙 (별도 후순위 탭 + 🎮 아이콘 통일)
+const GAME_CATEGORY_RE = /(?:게임|game|S\/W|콘솔|패키지)/i;
+const GAME_KEYWORD_RE =
+  /(?:에픽\s*(?:게임즈|스토어)|epic\s*(?:games|store)|스팀|steam(?!\s*다리미)|gog\.com|프라임\s*게이밍|닌텐도|스위치|nintendo|switch\s*(?:게임|타이틀|패키지|2)|ps5|ps4|플스|플레이스테이션|xbox|게임패스|데이원\s*에디션|슈퍼셀|브롤스타즈|클래시로얄|메이플|로스트아크|던파|배틀그라운드|오버워치|발로란트|롤|리그오브레전드|원신|스타레일|젠레스|몬스터헌터|엘든링|사이버펑크|데스루프|모뉴먼트\s*밸리|ready\s*or\s*not|unbeatable|together\s*after\s*dark|dungeon\s*clawler|dlc|스팀키|게임\s*할인|인디게임)/i;
+
+// 하드웨어 자체(PS5 본체, 닌텐도 본체, 스팀덱, 컨트롤러 등)는 게임 소프트웨어보다 IT 기기로 유지하고 싶을 때 구분
+const HARDWARE_OVERRIDE_RE = /(?:컨트롤러|듀얼센스|조이콘|스팀덱|rog\s*ally|umpc|vr|메타퀘스트|게이밍\s*(?:모니터|키보드|마우스|헤드셋|노트북|의자))/i;
+
+// IT·전자기기 판별 규칙 (순수 하드웨어·디지털·가전)
+const TECH_CATEGORY_RE = /(?:디지털|가전|컴퓨터|주변기기|PC|모바일|전자|하드웨어|휴대폰|태블릿|음향|카메라)/i;
 
 const TECH_KEYWORD_RE =
-  /(?:노트북|랩탑|맥북|macbook|아이맥|맥미니|갤럭시북|그램|씽크패드|미니\s*pc|데스크탑|본체|모니터|oled|qhd|4k|uhd|144hz|165hz|240hz|게이밍|키보드|독거미|기계식|무접점|키캡|마우스|트랙패드|웹캠|마이크|오디오\s*인터페이스|스피커|사운드바|헤드폰|헤드셋|이어폰|이어버드|에어팟|airpods|버즈|buds|보스|소니|젠하이저|마샬|jbl|크리에이티브|브리츠|에디파이어|베이스어스|baseus|앤커|anker|유그린|ugreen|벨킨|아이폰|iphone|갤럭시|galaxy|아이패드|ipad|태블릿|탭|워치|애플워치|스마트워치|가민|전자책|이북|크레마|킨들|오닉스|그래픽카드|gpu|rtx|rx\s*\d{3,4}|라데온|cpu|라이젠|ryzen|인텔|코어|메인보드|ssd|nvme|m\.2|hdd|하드디스크|외장하드|외장ssd|microsd|sd카드|usb|메모리|ddr4|ddr5|ram|파워서플라이|수랭|공랭|쿨러|pc케이스|공유기|와이파이|wi-?fi|be\d{4}|ax\d{4}|nas|허브|도킹스테이션|충전기|보조배터리|gan|맥세이프|magsafe|케이블|멀티탭|어댑터|ps5|플스|플레이스테이션|닌텐도|스위치|switch|스팀덱|rog\s*ally|umpc|xbox|컨트롤러|조이콘|듀얼센스|vr|메타퀘스트|카메라|렌즈|고프로|액션캠|인스타360|드론|dji|짐벌|tv|스마트tv|프로젝터|빔프로젝터|로봇청소기|로보락|드리미|에코백스|다이슨|공기청정기|제습기|가습기|면도기|전동칫솔|드라이기|에어프라이어|커피머신|전자레인지|식기세척기|인덕션|3d\s*프린터|프린터|스캐너|라벨기|asus|에이수스|msi|기가바이트|레노버|lenovo|dell|델|hp|벤큐|benq|로지텍|logitech|레이저|razer|커세어|corsair|스틸시리즈|wd|시게이트|마이크론|크루셜|하이닉스|삼성전자|lg전자|샤오미|xiaomi|qcy|모엔드롭|수월우|kanto|zsus)/i;
+  /(?:노트북|랩탑|맥북|macbook|아이맥|맥미니|갤럭시북|그램|씽크패드|미니\s*pc|데스크탑|본체|모니터|oled|qhd|4k|uhd|144hz|165hz|240hz|키보드|독거미|기계식|무접점|키캡|마우스|트랙패드|웹캠|마이크|오디오\s*인터페이스|스피커|사운드바|헤드폰|헤드셋|이어폰|이어버드|에어팟|airpods|버즈|buds|보스|소니|젠하이저|마샬|jbl|크리에이티브|브리츠|에디파이어|베이스어스|baseus|앤커|anker|유그린|ugreen|벨킨|아이폰|iphone|갤럭시|galaxy|아이패드|ipad|태블릿|탭|워치|애플워치|스마트워치|가민|전자책|이북|크레마|킨들|오닉스|그래픽카드|gpu|rtx|rx\s*\d{3,4}|라데온|cpu|라이젠|ryzen|인텔|코어|메인보드|ssd|nvme|m\.2|hdd|하드디스크|외장하드|외장ssd|microsd|sd카드|usb|메모리|ddr4|ddr5|ram|파워서플라이|수랭|공랭|쿨러|pc케이스|공유기|와이파이|wi-?fi|be\d{4}|ax\d{4}|nas|허브|도킹스테이션|충전기|보조배터리|gan|맥세이프|magsafe|케이블|멀티탭|어댑터|스팀덱|rog\s*ally|umpc|컨트롤러|조이콘|듀얼센스|vr|메타퀘스트|카메라|렌즈|고프로|액션캠|인스타360|드론|dji|짐벌|tv|스마트tv|프로젝터|빔프로젝터|로봇청소기|로보락|드리미|에코백스|다이슨|공기청정기|제습기|가습기|면도기|전동칫솔|드라이기|에어프라이어|커피머신|전자레인지|식기세척기|인덕션|3d\s*프린터|프린터|스캐너|라벨기|asus|에이수스|msi|기가바이트|레노버|lenovo|dell|델|hp|벤큐|benq|로지텍|logitech|레이저|razer|커세어|corsair|스틸시리즈|wd|시게이트|마이크론|크루셜|하이닉스|삼성전자|lg전자|샤오미|xiaomi|qcy|모엔드롭|수월우|kanto|zsus)/i;
 
-// 식품/의류/생활잡화 오탐 제외 (예: "스마트"가 붙은 비전자제품 등)
 const NON_TECH_FOOD_RE = /(?:돼지갈비|순대국|부대찌개|고등어|생수|백산수|한우|치킨|피자|버거|라면|햇반|만두|김치|과자|초콜릿|샴푸|세제|물티슈|화장지|기저귀|영양제|비타민|멜라토닌|유산균|러닝화|운동화|패딩|자켓|벤치파카|매트리스|후라이팬|무쇠팬)/i;
 
 const QUESTION_NOISE_RE = /(\?$|괜찮나요|어떨까요|끝났으려나요|궁금합니다|질문|추천\s*부탁|고민|어디가\s*좋을까요)/i;
 const COMMERCE_PRICE_RE = /\(\s*\d{1,3}(?:,\d{3})+\s*원\s*\/|\d{1,3},\d{3}원\s*(?:무배|무료)/;
+
+// 응모 방식 세분화 판별 (제목 + 본문 + 추출된 외부 링크 종합)
+export function detectEntryMethod({ title = '', snippet = '', entryUrl = '', isGifticon = false, isSsalmeok = false }) {
+  const text = `${title} ${snippet}`;
+  const url = entryUrl || '';
+
+  // 1) 폼/설문 계열
+  if (/form\.naver\.com|office\.naver\.com|naver\.me/i.test(url) || /네이버\s*폼/i.test(text)) {
+    return { key: 'naver-form', group: 'form', label: '네이버폼 응모' };
+  }
+  if (/docs\.google\.com\/forms|forms\.gle/i.test(url) || /구글\s*폼/i.test(text)) {
+    return { key: 'google-form', group: 'form', label: '구글폼 응모' };
+  }
+  if (
+    /moaform\.com|walla\.my|smore\.im|typeform\.com|surveymonkey|tally\.so|survey|poll/i.test(url) ||
+    /설문\s*조사|만족도\s*조사|이용자\s*조사|수요\s*조사|인식\s*조사|설문\s*참여|설문\s*응모/i.test(text)
+  ) {
+    return { key: 'survey-form', group: 'form', label: '설문폼 응모' };
+  }
+
+  // 2) SNS 팔로우/댓글/구독 계열
+  if (/instagram\.com/i.test(url) || /인스타|인스타그램|팔로우|리그램|스토리\s*공유|친구\s*태그/i.test(text)) {
+    const hasComment = /댓글|태그|공유/i.test(text);
+    const hasFollow = /팔로우/i.test(text);
+    const label =
+      hasFollow && hasComment
+        ? '인스타 팔로우·댓글'
+        : hasFollow
+          ? '인스타 팔로우 응모'
+          : hasComment
+            ? '인스타 공유·댓글'
+            : '인스타 응모';
+    return { key: 'insta', group: 'sns', label };
+  }
+  if (/youtu\.be|youtube\.com/i.test(url) || /유튜브|youtube/i.test(text)) {
+    const label = /댓글/i.test(text) ? '유튜브 댓글·구독' : '유튜브 구독·응모';
+    return { key: 'youtube', group: 'sns', label };
+  }
+  if (/blog\.naver\.com/i.test(url) || /이웃\s*추가|서로\s*이웃|블로그\s*(?:이웃|댓글|이벤트)/i.test(text)) {
+    return { key: 'blog', group: 'sns', label: '블로그 이웃·댓글' };
+  }
+  if (/pf\.kakao\.com/i.test(url) || /카톡\s*채널|카카오톡\s*채널|플친|카카오\s*채널/i.test(text)) {
+    return { key: 'kakao', group: 'sns', label: '카톡 채널 응모' };
+  }
+
+  // 3) 앱 퀴즈/출첵/리뷰/가입
+  if (/퀴즈|정답|출석|출첵|룰렛|미션|챌린지/i.test(text)) {
+    return { key: 'quiz', group: 'app', label: '앱 퀴즈·출첵' };
+  }
+  if (/리뷰\s*이벤트|사진\s*리뷰|포토\s*리뷰|후기\s*이벤트|인증\s*이벤트/i.test(text)) {
+    return { key: 'review', group: 'action', label: '리뷰·인증 응모' };
+  }
+  if (/신규\s*가입|가입\s*시|계좌\s*개설|초대\s*링크|추천인|전자문서\s*발송/i.test(text)) {
+    return { key: 'signup', group: 'action', label: '가입·미션 응모' };
+  }
+  if (/댓글\s*이벤트|공유\s*이벤트/i.test(text)) {
+    return { key: 'comment', group: 'sns', label: '댓글·공유 응모' };
+  }
+  if (isGifticon) {
+    return { key: 'web-event', group: 'action', label: '웹페이지 응모' };
+  }
+  if (isSsalmeok && /선착순|쿠폰|적립/i.test(text)) {
+    return { key: 'instant', group: 'app', label: '선착순·즉시적립' };
+  }
+
+  return { key: '', group: '', label: '' };
+}
 
 function extractDeadline(text) {
   const patterns = [
@@ -105,7 +179,19 @@ function extractPriceText(title) {
   return '';
 }
 
-function evaluateTechBargain(item, title, snippet, isEnded) {
+function evaluateGame(item, title) {
+  // 게임 산업 설문조사 등은 기프티콘 설문이지 게임 딜이 아님
+  if (/만족도\s*조사|설문\s*조사|트렌드/i.test(title)) return false;
+  if (HARDWARE_OVERRIDE_RE.test(title)) return false;
+  const boardCat = item.boardCategory || '';
+  return GAME_CATEGORY_RE.test(boardCat) || GAME_KEYWORD_RE.test(title);
+}
+
+function evaluateTechBargain(item, title, snippet, isEnded, isGame) {
+  if (isGame) {
+    return { isTech: false, isHotTechDeal: false, bargainScore: 0, bargainReasons: [] };
+  }
+
   const boardCat = item.boardCategory || '';
   const hasTechCat = TECH_CATEGORY_RE.test(boardCat);
   const hasTechKw = TECH_KEYWORD_RE.test(title);
@@ -117,10 +203,9 @@ function evaluateTechBargain(item, title, snippet, isEnded) {
   }
 
   const combined = `${title} ${snippet}`;
-  let score = 15; // IT/전자기기 기본점
+  let score = 15;
   const reasons = [];
 
-  // 1) 역대가 / 초특가 / 오류가격 시그널
   if (/역대가|역대급|오류\s*가격|가격\s*오류|대란|미친\s*가격|최저가\s*갱신|초특가/i.test(combined)) {
     score += 34;
     reasons.push('🔥 역대가·초특가');
@@ -129,7 +214,6 @@ function evaluateTechBargain(item, title, snippet, isEnded) {
     reasons.push('🏷️ 특가·최저가');
   }
 
-  // 2) 높은 할인율 시그널 (40% 이상 또는 반값/무료)
   const pctMatch = combined.match(/(\d{2})\s*%\s*(?:할인|off|세일|적립|쿠폰)?/i);
   if (pctMatch && Number(pctMatch[1]) >= 40) {
     score += Number(pctMatch[1]) >= 55 ? 26 : 18;
@@ -139,13 +223,11 @@ function evaluateTechBargain(item, title, snippet, isEnded) {
     reasons.push('💳 추가할인');
   }
 
-  // 3) 0원 / 무료 배포
   if (/\(\s*(?:0\s*원|무료)\s*(?:\/|\))|무료\s*배포|일시\s*무료|공짜/i.test(title)) {
     score += 32;
     reasons.push('🆓 무료·0원');
   }
 
-  // 4) 집단지성 반응 시그널 (추천 + 댓글 + 최신 속도)
   const likes = item.likes || 0;
   const comments = item.comments || 0;
   const engagementScore = Math.min(34, likes * 4 + Math.round(comments * 1.5));
@@ -156,21 +238,18 @@ function evaluateTechBargain(item, title, snippet, isEnded) {
     score += engagementScore;
   }
 
-  // 5) 최신 급상승 보너스 (게시 4시간 이내 반응이 붙은 딜)
   const ageHours = Math.max(0.1, (Date.now() - new Date(item.publishedAt).getTime()) / 3600000);
   if (ageHours <= 4 && (likes >= 3 || comments >= 6)) {
     score += 14;
     if (!reasons.some((r) => r.includes('반응'))) reasons.push('⚡ 급상승');
   }
 
-  // 알리/해외/루리웹/클리앙/뽐뿌의 실제 가격 표기가 있는 구매딜 가산
   const hasPrice = /\d{1,3}(?:,\d{3})+\s*원|\$\s*\d+/i.test(title);
   if (hasPrice) score += 8;
 
   if (isEnded) score = Math.max(0, score - 50);
 
   score = Math.min(100, score);
-  // 키워드 없이도 "충분히 싼 IT 딜" 판정 기준
   const isHotTechDeal = !isEnded && score >= 32;
 
   return {
@@ -226,30 +305,42 @@ export function classifyItem(item, source) {
   const engagementBonus = Math.min(18, (item.likes || 0) * 2 + Math.floor((item.comments || 0) / 3));
   score = Math.min(100, score + engagementBonus);
 
+  const isGame = evaluateGame(item, title);
   const isSsalmeok = !isEnded && (matchedTags.length > 0 || Boolean(source?.defaultSsalmeok)) && score >= 26;
   const isGifticon =
     !isEnded &&
+    !isGame &&
     (matchedTags.some((t) => t.key === 'gifticon') ||
       (source?.id === 'ppomppu-event' && !/할인|세일|특가/i.test(title)));
 
-  // IT·전자기기 초특가 자동 분석
-  const tech = evaluateTechBargain(item, title, snippet, isEnded);
+  const tech = evaluateTechBargain(item, title, snippet, isEnded, isGame);
   if (tech.isTech) {
     matchedTags.push({ key: 'tech', label: 'IT·전자', emoji: '💻' });
   }
+  if (isGame) {
+    matchedTags.push({ key: 'game', label: '게임', emoji: '🎮' });
+  }
 
-  // 대표 카테고리 결정 (IT 초특가 핫딜이면서 일반 핫딜이면 'tech'를 대표로)
-  const primaryCategory =
-    matchedTags.find((t) => t.key !== 'tech') ||
-    (tech.isTech ? { key: 'tech', label: 'IT·전자', emoji: '💻' } : { key: 'hotdeal', label: '핫딜', emoji: '🔥' });
+  const primaryCategory = isGame
+    ? { key: 'game', label: '게임', emoji: '🎮' }
+    : matchedTags.find((t) => t.key !== 'tech') ||
+      (tech.isTech ? { key: 'tech', label: 'IT·전자', emoji: '💻' } : { key: 'hotdeal', label: '핫딜', emoji: '🔥' });
 
   const deadline = extractDeadline(targetText);
   const quickAnswer = extractQuickAnswer(title, snippet);
   const priceText = extractPriceText(title);
+  const entryMethod = detectEntryMethod({
+    title,
+    snippet,
+    entryUrl: item.entryUrl || '',
+    isGifticon,
+    isSsalmeok,
+  });
 
   return {
     ...item,
     isEnded,
+    isGame,
     isSsalmeok,
     isGifticon,
     isTech: tech.isTech,
@@ -257,6 +348,9 @@ export function classifyItem(item, source) {
     bargainScore: tech.bargainScore,
     bargainReasons: tech.bargainReasons,
     priceText,
+    entryMethod: entryMethod.key,
+    entryMethodGroup: entryMethod.group,
+    entryMethodLabel: entryMethod.label,
     ssalmeokScore: score,
     primaryCategory: primaryCategory.key,
     primaryCategoryLabel: primaryCategory.label,

@@ -470,6 +470,11 @@ export function renderHtml(payload) {
       color: var(--green);
     }
 
+    .reason-pill.neutral {
+      background: var(--chip-bg);
+      color: var(--text-2);
+    }
+
     .answer-chip {
       margin-top: 8px;
       display: inline-flex;
@@ -716,6 +721,7 @@ export function renderHtml(payload) {
         <button class="tab-item" data-tab="gifticon">기프티콘<span class="num" id="cntGift">0</span></button>
         <button class="tab-item" data-tab="ssalmeok">쌀먹·혜택<span class="num" id="cntSsal">0</span></button>
         <button class="tab-item" data-tab="all">전체<span class="num" id="cntAll">0</span></button>
+        <button class="tab-item" data-tab="game">🎮 게임<span class="num" id="cntGame">0</span></button>
       </nav>
     </div>
   </header>
@@ -847,7 +853,7 @@ export function renderHtml(payload) {
         return (Date.now() - firstSeen <= newMs) && (Date.now() - published <= 12 * 3600 * 1000);
       };
 
-      const QUICK_CHIPS = [
+      const DEFAULT_CHIPS = [
         { key: 'all', label: '전체' },
         { key: 'new', label: '방금 뜬 글' },
         { key: 'free', label: '0원·무료' },
@@ -857,31 +863,46 @@ export function renderHtml(payload) {
         { key: 'undone', label: '안 본 것만' },
       ];
 
+      const GIFTICON_CHIPS = [
+        { key: 'all', label: '전체 응모' },
+        { key: 'em:form', label: '폼·설문 응모' },
+        { key: 'em:insta', label: '인스타 팔로우·댓글' },
+        { key: 'em:youtube', label: '유튜브 댓글' },
+        { key: 'em:blog', label: '블로그 이웃' },
+        { key: 'em:kakao', label: '카톡·리뷰' },
+        { key: 'em:app', label: '퀴즈·가입' },
+        { key: 'undone', label: '안 본 것만' },
+      ];
+
       function renderChips() {
+        const chips = state.tab === 'gifticon' ? GIFTICON_CHIPS : DEFAULT_CHIPS;
+        if (!chips.some((c) => c.key === state.chip)) state.chip = 'all';
         const el = document.getElementById('quickChips');
-        el.innerHTML = QUICK_CHIPS.map((c) =>
+        el.innerHTML = chips.map((c) =>
           '<button class="chip ' + (state.chip === c.key ? 'active' : '') + '" data-chip="' + c.key + '">' + c.label + '</button>'
         ).join('');
       }
 
       function renderHero() {
         const items = DATA.items || [];
-        const techCount = items.filter((i) => i.isHotTechDeal && !state.done.has(i.id)).length;
+        const techCount = items.filter((i) => i.isHotTechDeal && !i.isGame && !state.done.has(i.id)).length;
         const giftCount = items.filter((i) => i.isGifticon && !state.done.has(i.id)).length;
-        const ssalCount = items.filter((i) => i.isSsalmeok && !state.done.has(i.id)).length;
-        const newCount = items.filter((i) => isNewItem(i)).length;
+        const ssalCount = items.filter((i) => i.isSsalmeok && !i.isGame && !state.done.has(i.id)).length;
+        const gameCount = items.filter((i) => i.isGame).length;
+        const newCount = items.filter((i) => isNewItem(i) && !i.isGame).length;
 
-        document.getElementById('cntTech').textContent = items.filter((i) => i.isHotTechDeal).length;
+        document.getElementById('cntTech').textContent = items.filter((i) => i.isHotTechDeal && !i.isGame).length;
         document.getElementById('cntGift').textContent = items.filter((i) => i.isGifticon).length;
-        document.getElementById('cntSsal').textContent = items.filter((i) => i.isSsalmeok).length;
+        document.getElementById('cntSsal').textContent = items.filter((i) => i.isSsalmeok && !i.isGame).length;
         document.getElementById('cntAll').textContent = items.length;
+        document.getElementById('cntGame').textContent = gameCount;
 
         const headline = document.getElementById('heroHeadline');
         const eyebrow = document.getElementById('heroEyebrow');
         const cta = document.getElementById('heroCtaBtn');
 
         if (state.tab === 'gifticon') {
-          eyebrow.textContent = '기프티콘·설문 응모';
+          eyebrow.textContent = '응모 방식별 필터 · 자동입력 연동';
           headline.innerHTML = giftCount > 0
             ? '안 받은 기프티콘 <strong>' + giftCount + '개</strong>가 있어요'
             : '오늘 기프티콘을 모두 확인했어요';
@@ -909,6 +930,17 @@ export function renderHtml(payload) {
             renderChips();
             renderFeed();
           };
+        } else if (state.tab === 'game') {
+          eyebrow.textContent = '에픽 무료배포 · 스팀 · 콘솔';
+          headline.innerHTML = '🎮 게임 무료·할인 <strong>' + gameCount + '건</strong>';
+          cta.textContent = state.chip === 'free' ? '전체 게임' : '무료만 보기';
+          cta.className = 'hero-cta soft';
+          cta.onclick = () => {
+            state.chip = state.chip === 'free' ? 'all' : 'free';
+            renderChips();
+            renderHero();
+            renderFeed();
+          };
         } else {
           eyebrow.textContent = '전체 커뮤니티 실시간 피드';
           headline.innerHTML = '총 <strong>' + items.length + '건</strong>의 핫딜이 모여 있어요';
@@ -927,11 +959,11 @@ export function renderHtml(payload) {
       }
 
       function openBatchGifticons(limit) {
-        const candidates = (DATA.items || []).filter((it) => it.isGifticon && !it.isEnded && !state.done.has(it.id));
+        const candidates = getFilteredItems().filter((it) => it.isGifticon && !it.isEnded && !state.done.has(it.id));
         candidates.sort((a, b) => (b.entryUrl ? 1 : 0) - (a.entryUrl ? 1 : 0));
         const picked = candidates.slice(0, limit);
         if (!picked.length) {
-          showToast('미참여 기프티콘을 모두 확인했어요');
+          showToast('선택한 조건의 미참여 기프티콘을 모두 확인했어요');
           return;
         }
         let opened = 0;
@@ -949,21 +981,28 @@ export function renderHtml(payload) {
       function getFilteredItems() {
         const q = state.search.trim().toLowerCase();
         let list = (DATA.items || []).filter((item) => {
-          if (state.tab === 'tech' && !item.isHotTechDeal) return false;
+          if (state.tab === 'tech' && (!item.isHotTechDeal || item.isGame)) return false;
           if (state.tab === 'gifticon' && !item.isGifticon) return false;
-          if (state.tab === 'ssalmeok' && !item.isSsalmeok) return false;
+          if (state.tab === 'ssalmeok' && (!item.isSsalmeok || item.isGame)) return false;
+          if (state.tab === 'game' && !item.isGame) return false;
           if (state.source !== 'all' && item.sourceId !== state.source) return false;
 
           if (state.chip === 'new' && !isNewItem(item)) return false;
           if (state.chip === 'star' && !state.stars.has(item.id)) return false;
           if (state.chip === 'undone' && state.done.has(item.id)) return false;
+          if (state.chip === 'em:form' && item.entryMethodGroup !== 'form') return false;
+          if (state.chip === 'em:insta' && item.entryMethod !== 'insta') return false;
+          if (state.chip === 'em:youtube' && item.entryMethod !== 'youtube') return false;
+          if (state.chip === 'em:blog' && item.entryMethod !== 'blog') return false;
+          if (state.chip === 'em:kakao' && !['kakao', 'review'].includes(item.entryMethod)) return false;
+          if (state.chip === 'em:app' && !['quiz', 'signup', 'web-event', 'comment'].includes(item.entryMethod)) return false;
           if (['free', 'quiz', 'point'].includes(state.chip)) {
             const has = item.primaryCategory === state.chip || (item.tags || []).some((t) => t.key === state.chip);
             if (!has) return false;
           }
 
           if (q) {
-            const hay = (item.title + ' ' + (item.snippet || '') + ' ' + item.sourceName + ' ' + (item.quickAnswer || '')).toLowerCase();
+            const hay = (item.title + ' ' + (item.snippet || '') + ' ' + item.sourceName + ' ' + (item.quickAnswer || '') + ' ' + (item.entryMethodLabel || '')).toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
@@ -986,13 +1025,16 @@ export function renderHtml(payload) {
       }
 
       function pickPrimaryReason(item) {
+        if (item.entryMethodLabel && (item.isGifticon || state.tab === 'gifticon' || ['naver-form', 'google-form', 'survey-form', 'insta', 'youtube', 'blog', 'kakao', 'review', 'signup'].includes(item.entryMethod))) {
+          const isForm = ['naver-form', 'google-form', 'survey-form'].includes(item.entryMethod);
+          return { text: item.entryMethodLabel, cls: isForm ? 'green' : 'blue' };
+        }
         if ((item.bargainReasons || []).length) {
           const r = item.bargainReasons[0].replace(/^[^\s]+\s*/, '');
           const cls = /무료|0원/.test(r) ? 'green' : /동시포착|반응|할인|역대가/.test(r) ? '' : 'blue';
           return { text: r, cls };
         }
-        if (item.deadline) return { text: item.deadline, cls: 'blue' };
-        if (item.isGifticon) return { text: '기프티콘·응모', cls: 'blue' };
+        if (item.deadline) return { text: item.deadline, cls: 'neutral' };
         return null;
       }
 
@@ -1029,13 +1071,18 @@ export function renderHtml(payload) {
           if (item.comments > 0) metaParts.push('댓글 ' + item.comments);
           if (item.likes > 0) metaParts.push('추천 ' + item.likes);
 
-          const thumbInner = item.thumbnail
-            ? '<img src="' + esc(item.thumbnail) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.textContent=\\\'' + esc(item.primaryCategoryEmoji || '⚡') + '\\\'" />'
-            : esc(item.primaryCategoryEmoji || '⚡');
+          const thumbInner = item.isGame
+            ? '🎮'
+            : item.thumbnail
+              ? '<img src="' + esc(item.thumbnail) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.textContent=\\\'' + esc(item.primaryCategoryEmoji || '⚡') + '\\\'" />'
+              : esc(item.primaryCategoryEmoji || '⚡');
 
           const highlightParts = [];
           if (item.priceText) highlightParts.push('<span class="price-strong">' + esc(item.priceText) + '</span>');
           if (reason) highlightParts.push('<span class="reason-pill ' + reason.cls + '">' + esc(reason.text) + '</span>');
+          if (item.deadline && (!reason || reason.text !== item.deadline)) {
+            highlightParts.push('<span class="reason-pill neutral">' + esc(item.deadline) + '</span>');
+          }
 
           return (
             '<article class="feed-row ' + (done ? 'is-done ' : '') + (item.isEnded ? 'is-ended' : '') + '">' +
@@ -1069,7 +1116,9 @@ export function renderHtml(payload) {
         const btn = e.target.closest('.tab-item');
         if (!btn) return;
         state.tab = btn.dataset.tab;
+        state.chip = 'all';
         document.querySelectorAll('.tab-item').forEach((b) => b.classList.toggle('active', b === btn));
+        renderChips();
         renderHero();
         renderFeed();
       });
